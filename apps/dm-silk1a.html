@@ -1,0 +1,1549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>128x72 LED Dot Matrix Sign</title>
+  <style>
+    /* =========================================================================
+       BASE RESET & THEME TOKENS (DARK STOREFRONT MATRIX AESTHETIC)
+       ========================================================================= */
+    :root {
+      --bg-page: #0b0e14;
+      --bg-panel: #131822;
+      --bg-control: #1b2230;
+      --bg-control-hover: #242d3f;
+      --border-subtle: #273145;
+      --border-strong: #394763;
+      --text-main: #eef2f7;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.16);
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --cell-off: rgb(10, 13, 18);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100%;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* =========================================================================
+       LAYOUT SHELL OPTIMIZED FOR 960x540 & RESPONSIVE VIEWPORTS
+       ========================================================================= */
+    .app-shell {
+      width: 100%;
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 12px 16px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .top-bar {
+      width: 100%;
+      max-width: 960px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .title-group h1 {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-main);
+      white-space: nowrap;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--ok);
+    }
+
+    .status-pill.paused .status-dot {
+      background: var(--warn);
+    }
+
+    .metrics-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 10-second rotation progress bar */
+    .rotate-progress-track {
+      width: 100%;
+      max-width: 960px;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      overflow: hidden;
+    }
+
+    .rotate-progress-fill {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, #38bdf8, #22c55e, #f59e0b);
+      transform-origin: left center;
+      transform: scaleX(0);
+    }
+
+    /* =========================================================================
+       960x540 MATRIX STAGE & REAL 128x72 DOM CELLS (9,216 ELEMENTS)
+       ========================================================================= */
+    .stage-wrapper {
+      width: 100%;
+      max-width: 960px;
+      aspect-ratio: 960 / 540;
+      background: #050608;
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 6px;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .led-grid {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      grid-template-columns: repeat(128, minmax(0, 1fr));
+      grid-template-rows: repeat(72, minmax(0, 1fr));
+      gap: 1px;
+      background: #040507;
+      border-radius: 8px;
+      padding: 2px;
+      user-select: none;
+    }
+
+    /* Lightweight LED dot cell: plain background-color + border-radius only.
+       No box-shadow, filter, transform, or CSS transition for cool GPU/Silk run. */
+    .led-cell {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background-color: var(--cell-off);
+    }
+
+    /* =========================================================================
+       INTERACTIVE CONTROL PANEL
+       ========================================================================= */
+    .control-panel {
+      width: 100%;
+      max-width: 960px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .scene-buttons {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    @media (max-width: 900px) {
+      .scene-buttons {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 520px) {
+      .scene-buttons {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    button, input[type="text"] {
+      font-family: inherit;
+    }
+
+    .btn {
+      min-height: 36px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-control);
+      color: var(--text-main);
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: var(--bg-control-hover);
+      border-color: var(--border-strong);
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #bae6fd;
+    }
+
+    .btn.primary {
+      background: #0284c7;
+      border-color: #38bdf8;
+      color: #ffffff;
+    }
+
+    .btn.primary:hover {
+      background: #0369a1;
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .marquee-group {
+      flex: 1 1 240px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .marquee-group label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .marquee-group input[type="text"] {
+      flex: 1;
+      min-width: 140px;
+      height: 36px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+      background: #0c1018;
+      color: var(--text-main);
+      font-size: 0.82rem;
+    }
+
+    .marquee-group input[type="text"]:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .speed-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .speed-group input[type="range"] {
+      width: 108px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .fps-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .fps-btn {
+      min-height: 30px;
+      padding: 4px 8px;
+      border-radius: 7px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-control);
+      color: var(--text-main);
+      font-size: 0.74rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+    }
+
+    .fps-btn:hover {
+      background: var(--bg-control-hover);
+      border-color: var(--border-strong);
+    }
+
+    .fps-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #bae6fd;
+    }
+
+    .toggle-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-main);
+      cursor: pointer;
+      user-select: none;
+      min-height: 36px;
+      padding: 0 4px;
+    }
+
+    .toggle-label input {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .action-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .help-footer {
+      width: 100%;
+      max-width: 960px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    /* =========================================================================
+       STRICT FULLSCREEN ISOLATION
+       When in fullscreen mode (native Fullscreen API OR fallback .is-fullscreen),
+       hide ALL chrome so ONLY the 128x72 LED sign is rendered.
+       ========================================================================= */
+    body.is-fullscreen,
+    :fullscreen,
+    :-webkit-full-screen {
+      background: #000000 !important;
+      overflow: hidden !important;
+    }
+
+    body.is-fullscreen .top-bar,
+    body.is-fullscreen .rotate-progress-track,
+    body.is-fullscreen .control-panel,
+    body.is-fullscreen .help-footer,
+    :fullscreen .top-bar,
+    :fullscreen .rotate-progress-track,
+    :fullscreen .control-panel,
+    :fullscreen .help-footer,
+    :-webkit-full-screen .top-bar,
+    :-webkit-full-screen .rotate-progress-track,
+    :-webkit-full-screen .control-panel,
+    :-webkit-full-screen .help-footer {
+      display: none !important;
+    }
+
+    body.is-fullscreen .app-shell,
+    :fullscreen .app-shell,
+    :-webkit-full-screen .app-shell {
+      width: 100vw !important;
+      height: 100vh !important;
+      max-width: none !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      gap: 0 !important;
+      justify-content: center !important;
+      align-items: center !important;
+      background: #000000 !important;
+    }
+
+    body.is-fullscreen .stage-wrapper,
+    :fullscreen .stage-wrapper,
+    :-webkit-full-screen .stage-wrapper {
+      width: 100vw !important;
+      height: 100vh !important;
+      max-width: none !important;
+      max-height: none !important;
+      aspect-ratio: auto !important;
+      border: none !important;
+      border-radius: 0 !important;
+      padding: 0 !important;
+      box-shadow: none !important;
+      background: #000000 !important;
+    }
+
+    body.is-fullscreen .led-grid,
+    :fullscreen .led-grid,
+    :-webkit-full-screen .led-grid {
+      width: 100vw !important;
+      height: 100vh !important;
+      border-radius: 0 !important;
+      padding: 1px !important;
+      gap: 1px !important;
+      background: #000000 !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <!-- Header & Live Status -->
+    <header class="top-bar">
+      <div class="title-group">
+        <h1>128×72 LED Matrix Sign</h1>
+        <div class="status-pill" id="statusPill">
+          <span class="status-dot"></span>
+          <span id="statusText">SCENE 1/7: OPEN SIGN · 10.0s</span>
+        </div>
+      </div>
+      <div class="metrics-row">
+        <span id="fpsCounter">FPS: 16/16</span>
+        <span id="dirtyCounter">DIRTY CELLS: 0</span>
+      </div>
+    </header>
+
+    <!-- 10-Second Scene Rotation Progress Bar -->
+    <div class="rotate-progress-track" aria-hidden="true">
+      <div class="rotate-progress-fill" id="rotateProgressFill"></div>
+    </div>
+
+    <!-- 960x540 Sign Stage Containing 9,216 Physical Dot Cells -->
+    <main class="stage-wrapper" id="stageWrapper">
+      <div class="led-grid" id="ledGrid" role="img" aria-label="128 by 72 LED dot matrix sign display"></div>
+    </main>
+
+    <!-- Interactive Controls -->
+    <section class="control-panel" aria-label="Sign controls">
+      <div class="scene-buttons" id="sceneButtons">
+        <button type="button" class="btn scene-btn active" data-scene="0">1. OPEN Sign</button>
+        <button type="button" class="btn scene-btn" data-scene="1">2. Scrolling Text</button>
+        <button type="button" class="btn scene-btn" data-scene="2">3. Coffee</button>
+        <button type="button" class="btn scene-btn" data-scene="3">4. Cold Beer</button>
+        <button type="button" class="btn scene-btn" data-scene="4">5. Store Hours</button>
+        <button type="button" class="btn scene-btn" data-scene="5">6. Fireworks</button>
+        <button type="button" class="btn scene-btn" data-scene="6">7. Money Lotto</button>
+      </div>
+
+      <div class="controls-row">
+        <div class="marquee-group">
+          <label for="scrollTextInput">Marquee:</label>
+          <input
+            type="text"
+            id="scrollTextInput"
+            maxlength="80"
+            value="HOT COFFEE · ICE COLD BEER · MEGA LOTTO · OPEN DAILY!"
+            placeholder="Enter scrolling sign text..."
+          />
+        </div>
+
+        <div class="speed-group">
+          <label for="speedRange">Speed:</label>
+          <input type="range" id="speedRange" min="0.25" max="5" step="0.25" value="1" />
+          <span id="speedValue">1.00x</span>
+        </div>
+
+        <div class="fps-group" role="group" aria-label="Target FPS switcher">
+          <span>FPS:</span>
+          <button type="button" class="fps-btn active" data-fps="16">16</button>
+          <button type="button" class="fps-btn" data-fps="24">24</button>
+          <button type="button" class="fps-btn" data-fps="30">30</button>
+          <button type="button" class="fps-btn" data-fps="60">60</button>
+        </div>
+
+        <div class="action-group">
+          <label class="toggle-label">
+            <input type="checkbox" id="autoRotateCheck" checked />
+            Auto-Rotate (10s)
+          </label>
+          <button type="button" class="btn" id="pauseBtn">Pause</button>
+          <button type="button" class="btn primary" id="fullscreenBtn">Fullscreen Sign</button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="help-footer">
+      <span>Shortcuts: <strong>1–7</strong> switch scenes · <strong>Space</strong> pause/resume · <strong>F</strong> fullscreen</span>
+      <span>9,216 physical cells · Hex font Uint32Array rasterizer · Silk &amp; 960×540 tuned</span>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =====================================================================
+         1. MATRIX GEOMETRY, PACKED 0xAARRGGBB CONSTANTS & BIT UNPACKING
+         ===================================================================== */
+      const COLS = 128;
+      const ROWS = 72;
+      const CELL_COUNT = COLS * ROWS; // 9,216 physical cells
+      const SCENE_DURATION_MS = 10000; // Rotate every 10 seconds
+      const ALLOWED_FPS_TARGETS = [16, 24, 30, 60];
+      let targetPatchFps = 16; // Default 16 FPS for cool GPU & Silk operation
+      let frameIntervalMs = 1000 / targetPatchFps;
+
+      // Packed 0xAARRGGBB hex color constants
+      const HEX_OFF        = 0xFF0A0D12;
+      const HEX_DIM_BLUE   = 0xFF132238;
+      const HEX_NEON_PINK  = 0xFFFF5E99;
+      const HEX_CYAN       = 0xFF18E0FF;
+      const HEX_ICE_BLUE   = 0xFF7BE8FF;
+      const HEX_GREEN      = 0xFF24F07D;
+      const HEX_BILL_GRN   = 0xFF16A34A;
+      const HEX_AMBER      = 0xFFFFB020;
+      const HEX_GOLD       = 0xFFFFD43B;
+      const HEX_BEER_BODY  = 0xFFE58A00;
+      const HEX_BEER_DEEP  = 0xFFB45309;
+      const HEX_ORANGE     = 0xFFFF6B1A;
+      const HEX_COFFEE_BRN = 0xFF8C4A27;
+      const HEX_COFFEE_DK  = 0xFF4A2511;
+      const HEX_WHITE      = 0xFFF8FAFC;
+      const HEX_STEAM      = 0xFFCBD5E1;
+
+      /**
+       * Unpack a 32-bit 0xAARRGGBB value into explicit { a, r, g, b } channels.
+       */
+      function unpackArgb(argbHex) {
+        return {
+          a: (argbHex >>> 24) & 0xFF,
+          r: (argbHex >>> 16) & 0xFF,
+          g: (argbHex >>> 8) & 0xFF,
+          b: argbHex & 0xFF
+        };
+      }
+
+      /**
+       * Pack { a, r, g, b } channels back into a 32-bit 0xAARRGGBB integer.
+       */
+      function packArgb(a, r, g, b) {
+        return (
+          (((a & 0xFF) << 24) |
+            ((r & 0xFF) << 16) |
+            ((g & 0xFF) << 8) |
+            (b & 0xFF)) >>> 0
+        );
+      }
+
+      /**
+       * Alpha-blend a foreground 0xAARRGGBB color over a background 0xAARRGGBB
+       * color using explicit bit-unpacked channels and return packed 0xAARRGGBB.
+       */
+      function blendOverArgb(fgHex, bgHex, extraAlphaFactor) {
+        const factor = extraAlphaFactor === undefined ? 1 : extraAlphaFactor;
+        const fg = unpackArgb(fgHex);
+        const bg = unpackArgb(bgHex);
+        const alpha = Math.max(0, Math.min(1, (fg.a / 255) * factor));
+        const inv = 1 - alpha;
+
+        const r = Math.round(fg.r * alpha + bg.r * inv);
+        const g = Math.round(fg.g * alpha + bg.g * inv);
+        const b = Math.round(fg.b * alpha + bg.b * inv);
+        return packArgb(255, r, g, b);
+      }
+
+      /**
+       * Convert a packed 0xAARRGGBB value to a CSS rgb(r,g,b) string by
+       * explicitly unpacking r, g, b bits.
+       */
+      function unpackHexToRgbCss(argbHex) {
+        const c = unpackArgb(argbHex);
+        return 'rgb(' + c.r + ',' + c.g + ',' + c.b + ')';
+      }
+
+      const HEX_TO_CSS = new Map();
+      const INITIAL_PALETTE = [
+        HEX_OFF,
+        HEX_DIM_BLUE,
+        HEX_NEON_PINK,
+        HEX_CYAN,
+        HEX_ICE_BLUE,
+        HEX_GREEN,
+        HEX_BILL_GRN,
+        HEX_AMBER,
+        HEX_GOLD,
+        HEX_BEER_BODY,
+        HEX_BEER_DEEP,
+        HEX_ORANGE,
+        HEX_COFFEE_BRN,
+        HEX_COFFEE_DK,
+        HEX_WHITE,
+        HEX_STEAM
+      ];
+      for (let i = 0; i < INITIAL_PALETTE.length; i++) {
+        const hex = INITIAL_PALETTE[i];
+        HEX_TO_CSS.set(hex, unpackHexToRgbCss(hex));
+      }
+
+      function getCssForHex(argbHex) {
+        let css = HEX_TO_CSS.get(argbHex);
+        if (!css) {
+          css = unpackHexToRgbCss(argbHex);
+          HEX_TO_CSS.set(argbHex, css);
+        }
+        return css;
+      }
+
+      // Primary 128x72 Uint32Array framebuffer & previous-frame diff buffer
+      const frameBuffer = new Uint32Array(CELL_COUNT);
+      const prevBuffer = new Uint32Array(CELL_COUNT);
+
+      // Physical DOM cell references (9,216 real .led-cell elements)
+      const cellElements = new Array(CELL_COUNT);
+      const ledGridEl = document.getElementById('ledGrid');
+
+      function buildPhysicalMatrixGrid() {
+        const fragment = document.createDocumentFragment();
+        const offCss = getCssForHex(HEX_OFF);
+
+        for (let i = 0; i < CELL_COUNT; i++) {
+          const div = document.createElement('div');
+          div.className = 'led-cell';
+          div.style.backgroundColor = offCss;
+          cellElements[i] = div;
+          prevBuffer[i] = HEX_OFF;
+          frameBuffer[i] = HEX_OFF;
+          fragment.appendChild(div);
+        }
+
+        ledGridEl.appendChild(fragment);
+      }
+
+      /* =====================================================================
+         2. TYPED-ARRAY RASTERIZATION, SLIDE BORDERS & HEX BITMAP FONTS
+         ===================================================================== */
+      function clearBuffer(argbHex) {
+        frameBuffer.fill(argbHex);
+      }
+
+      function setPixel(x, y, argbHex) {
+        const ix = x | 0;
+        const iy = y | 0;
+        if (ix < 0 || ix >= COLS || iy < 0 || iy >= ROWS) return;
+        frameBuffer[iy * COLS + ix] = argbHex;
+      }
+
+      function blendPixel(x, y, fgHex, alphaFactor) {
+        const ix = x | 0;
+        const iy = y | 0;
+        if (ix < 0 || ix >= COLS || iy < 0 || iy >= ROWS) return;
+        const idx = iy * COLS + ix;
+        frameBuffer[idx] = blendOverArgb(fgHex, frameBuffer[idx], alphaFactor);
+      }
+
+      function fillRect(x, y, w, h, argbHex) {
+        const x0 = Math.max(0, x | 0);
+        const y0 = Math.max(0, y | 0);
+        const x1 = Math.min(COLS, (x + w) | 0);
+        const y1 = Math.min(ROWS, (y + h) | 0);
+        for (let py = y0; py < y1; py++) {
+          const rowOffset = py * COLS;
+          for (let px = x0; px < x1; px++) {
+            frameBuffer[rowOffset + px] = argbHex;
+          }
+        }
+      }
+
+      function drawRectOutline(x, y, w, h, argbHex) {
+        const x0 = x | 0;
+        const y0 = y | 0;
+        const x1 = (x + w - 1) | 0;
+        const y1 = (y + h - 1) | 0;
+        for (let px = x0; px <= x1; px++) {
+          setPixel(px, y0, argbHex);
+          setPixel(px, y1, argbHex);
+        }
+        for (let py = y0; py <= y1; py++) {
+          setPixel(x0, py, argbHex);
+          setPixel(x1, py, argbHex);
+        }
+      }
+
+      /**
+       * Draw a packed-hex LED frame border with corner accents on every slide.
+       */
+      function drawSlideBorder(primaryHex, accentHex, t) {
+        const step = Math.floor(t * 6);
+        for (let x = 0; x < COLS; x++) {
+          const topCol = ((x + step) % 6 === 0) ? accentHex : primaryHex;
+          const botCol = ((x - step + 600) % 6 === 0) ? accentHex : primaryHex;
+          setPixel(x, 0, topCol);
+          setPixel(x, ROWS - 1, botCol);
+        }
+        for (let y = 0; y < ROWS; y++) {
+          const leftCol = ((y + step) % 6 === 0) ? accentHex : primaryHex;
+          const rightCol = ((y - step + 600) % 6 === 0) ? accentHex : primaryHex;
+          setPixel(0, y, leftCol);
+          setPixel(COLS - 1, y, rightCol);
+        }
+
+        // L-shaped corner accents at all 4 corners
+        const corners = [
+          [0, 0, 1, 1],
+          [COLS - 1, 0, -1, 1],
+          [0, ROWS - 1, 1, -1],
+          [COLS - 1, ROWS - 1, -1, -1]
+        ];
+        for (let c = 0; c < corners.length; c++) {
+          const cx = corners[c][0];
+          const cy = corners[c][1];
+          const dx = corners[c][2];
+          const dy = corners[c][3];
+          for (let k = 0; k < 4; k++) {
+            setPixel(cx + dx * k, cy, accentHex);
+            setPixel(cx, cy + dy * k, accentHex);
+          }
+          setPixel(cx + dx, cy + dy, accentHex);
+        }
+      }
+
+      // 5x7 bitmap hex font table: each glyph has 7 rows, each row is a 5-bit hex mask (0x00..0x1F)
+      const HEX_FONT_5X7 = {
+        ' ': [0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00],
+        '!': [0x04, 0x04, 0x04, 0x04, 0x04, 0x00, 0x04],
+        '$': [0x04, 0x0E, 0x14, 0x0E, 0x05, 0x0E, 0x04],
+        ':': [0x00, 0x04, 0x04, 0x00, 0x04, 0x04, 0x00],
+        '-': [0x00, 0x00, 0x00, 0x1F, 0x00, 0x00, 0x00],
+        '.': [0x00, 0x00, 0x00, 0x00, 0x00, 0x06, 0x06],
+        '/': [0x01, 0x02, 0x02, 0x04, 0x08, 0x08, 0x10],
+        '·': [0x00, 0x00, 0x00, 0x06, 0x06, 0x00, 0x00],
+        '0': [0x0E, 0x11, 0x13, 0x15, 0x19, 0x11, 0x0E],
+        '1': [0x04, 0x0C, 0x04, 0x04, 0x04, 0x04, 0x0E],
+        '2': [0x0E, 0x11, 0x01, 0x06, 0x08, 0x10, 0x1F],
+        '3': [0x1E, 0x01, 0x01, 0x0E, 0x01, 0x01, 0x1E],
+        '4': [0x02, 0x06, 0x0A, 0x12, 0x1F, 0x02, 0x02],
+        '5': [0x1F, 0x10, 0x1E, 0x01, 0x01, 0x11, 0x0E],
+        '6': [0x0E, 0x10, 0x10, 0x1E, 0x11, 0x11, 0x0E],
+        '7': [0x1F, 0x01, 0x02, 0x04, 0x08, 0x08, 0x08],
+        '8': [0x0E, 0x11, 0x11, 0x0E, 0x11, 0x11, 0x0E],
+        '9': [0x0E, 0x11, 0x11, 0x0F, 0x01, 0x01, 0x0E],
+        'A': [0x0E, 0x11, 0x11, 0x1F, 0x11, 0x11, 0x11],
+        'B': [0x1E, 0x11, 0x11, 0x1E, 0x11, 0x11, 0x1E],
+        'C': [0x0E, 0x11, 0x10, 0x10, 0x10, 0x11, 0x0E],
+        'D': [0x1C, 0x12, 0x11, 0x11, 0x11, 0x12, 0x1C],
+        'E': [0x1F, 0x10, 0x10, 0x1E, 0x10, 0x10, 0x1F],
+        'F': [0x1F, 0x10, 0x10, 0x1E, 0x10, 0x10, 0x10],
+        'G': [0x0E, 0x11, 0x10, 0x17, 0x11, 0x11, 0x0F],
+        'H': [0x11, 0x11, 0x11, 0x1F, 0x11, 0x11, 0x11],
+        'I': [0x0E, 0x04, 0x04, 0x04, 0x04, 0x04, 0x0E],
+        'J': [0x07, 0x02, 0x02, 0x02, 0x12, 0x12, 0x0C],
+        'K': [0x11, 0x12, 0x14, 0x18, 0x14, 0x12, 0x11],
+        'L': [0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x1F],
+        'M': [0x11, 0x1B, 0x15, 0x15, 0x11, 0x11, 0x11],
+        'N': [0x11, 0x19, 0x15, 0x13, 0x11, 0x11, 0x11],
+        'O': [0x0E, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0E],
+        'P': [0x1E, 0x11, 0x11, 0x1E, 0x10, 0x10, 0x10],
+        'Q': [0x0E, 0x11, 0x11, 0x11, 0x15, 0x12, 0x0D],
+        'R': [0x1E, 0x11, 0x11, 0x1E, 0x14, 0x12, 0x11],
+        'S': [0x0F, 0x10, 0x10, 0x0E, 0x01, 0x01, 0x1E],
+        'T': [0x1F, 0x04, 0x04, 0x04, 0x04, 0x04, 0x04],
+        'U': [0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0E],
+        'V': [0x11, 0x11, 0x11, 0x11, 0x11, 0x0A, 0x04],
+        'W': [0x11, 0x11, 0x11, 0x15, 0x15, 0x1B, 0x11],
+        'X': [0x11, 0x11, 0x0A, 0x04, 0x0A, 0x11, 0x11],
+        'Y': [0x11, 0x11, 0x0A, 0x04, 0x04, 0x04, 0x04],
+        'Z': [0x1F, 0x01, 0x02, 0x04, 0x08, 0x10, 0x1F]
+      };
+
+      // Compact 3x5 bitmap hex font table: 5 rows, each row is a 3-bit hex mask (0x0..0x7)
+      const HEX_FONT_3X5 = {
+        ' ': [0x0, 0x0, 0x0, 0x0, 0x0],
+        '$': [0x7, 0x6, 0x7, 0x3, 0x7],
+        '+': [0x0, 0x2, 0x7, 0x2, 0x0],
+        '0': [0x7, 0x5, 0x5, 0x5, 0x7],
+        '1': [0x2, 0x6, 0x2, 0x2, 0x7],
+        '2': [0x7, 0x1, 0x7, 0x4, 0x7],
+        '3': [0x7, 0x1, 0x7, 0x1, 0x7],
+        '4': [0x5, 0x5, 0x7, 0x1, 0x1],
+        '5': [0x7, 0x4, 0x7, 0x1, 0x7],
+        '6': [0x7, 0x4, 0x7, 0x5, 0x7],
+        '7': [0x7, 0x1, 0x2, 0x2, 0x2],
+        '8': [0x7, 0x5, 0x7, 0x5, 0x7],
+        '9': [0x7, 0x5, 0x7, 0x1, 0x7],
+        'A': [0x2, 0x5, 0x7, 0x5, 0x5],
+        'B': [0x6, 0x5, 0x6, 0x5, 0x6],
+        'C': [0x7, 0x4, 0x4, 0x4, 0x7],
+        'D': [0x6, 0x5, 0x5, 0x5, 0x6],
+        'E': [0x7, 0x4, 0x7, 0x4, 0x7],
+        'F': [0x7, 0x4, 0x7, 0x4, 0x4],
+        'G': [0x7, 0x4, 0x5, 0x5, 0x7],
+        'H': [0x5, 0x5, 0x7, 0x5, 0x5],
+        'I': [0x7, 0x2, 0x2, 0x2, 0x7],
+        'J': [0x1, 0x1, 0x1, 0x5, 0x7],
+        'K': [0x5, 0x5, 0x6, 0x5, 0x5],
+        'L': [0x4, 0x4, 0x4, 0x4, 0x7],
+        'M': [0x5, 0x7, 0x7, 0x5, 0x5],
+        'N': [0x7, 0x5, 0x5, 0x5, 0x5],
+        'O': [0x7, 0x5, 0x5, 0x5, 0x7],
+        'P': [0x7, 0x5, 0x7, 0x4, 0x4],
+        'R': [0x6, 0x5, 0x6, 0x5, 0x5],
+        'S': [0x7, 0x4, 0x7, 0x1, 0x7],
+        'T': [0x7, 0x2, 0x2, 0x2, 0x2],
+        'U': [0x5, 0x5, 0x5, 0x5, 0x7],
+        'W': [0x5, 0x5, 0x7, 0x7, 0x5],
+        'X': [0x5, 0x5, 0x2, 0x5, 0x5],
+        'Y': [0x5, 0x5, 0x2, 0x2, 0x2],
+        'Z': [0x7, 0x1, 0x2, 0x4, 0x7]
+      };
+
+      function getHexGlyph5x7(ch) {
+        return HEX_FONT_5X7[ch.toUpperCase()] || HEX_FONT_5X7[' '];
+      }
+
+      function getHexGlyph3x5(ch) {
+        return HEX_FONT_3X5[ch.toUpperCase()] || HEX_FONT_3X5[' '];
+      }
+
+      /**
+       * Render text using the 5x7 hex row bitmap table directly into frameBuffer.
+       */
+      function drawTextHex5x7(text, startX, startY, scale, argbHex) {
+        const s = Math.max(1, scale | 0);
+        const charAdvance = (5 + 1) * s;
+        let cursorX = startX;
+
+        for (let i = 0; i < text.length; i++) {
+          const rows = getHexGlyph5x7(text[i]);
+          for (let r = 0; r < 7; r++) {
+            const mask = rows[r];
+            for (let c = 0; c < 5; c++) {
+              if ((mask & (1 << (4 - c))) !== 0) {
+                fillRect(
+                  Math.round(cursorX + c * s),
+                  Math.round(startY + r * s),
+                  s,
+                  s,
+                  argbHex
+                );
+              }
+            }
+          }
+          cursorX += charAdvance;
+        }
+      }
+
+      /**
+       * Render compact text using the 3x5 hex row bitmap table directly into frameBuffer.
+       */
+      function drawTextHex3x5(text, startX, startY, scale, argbHex) {
+        const s = Math.max(1, scale | 0);
+        const charAdvance = (3 + 1) * s;
+        let cursorX = startX;
+
+        for (let i = 0; i < text.length; i++) {
+          const rows = getHexGlyph3x5(text[i]);
+          for (let r = 0; r < 5; r++) {
+            const mask = rows[r];
+            for (let c = 0; c < 3; c++) {
+              if ((mask & (1 << (2 - c))) !== 0) {
+                fillRect(
+                  Math.round(cursorX + c * s),
+                  Math.round(startY + r * s),
+                  s,
+                  s,
+                  argbHex
+                );
+              }
+            }
+          }
+          cursorX += charAdvance;
+        }
+      }
+
+      function measureTextHex5x7(text, scale) {
+        const s = Math.max(1, scale | 0);
+        if (!text.length) return 0;
+        return text.length * (5 + 1) * s - s;
+      }
+
+      /* =====================================================================
+         3. FIXED ZERO-ALLOCATION PARTICLE POOL (FIREWORKS + MONEY LOTTO)
+         ===================================================================== */
+      const POOL_SIZE = 64;
+      const pActive = new Uint8Array(POOL_SIZE);
+      const pKind = new Uint8Array(POOL_SIZE); // 0 = ember/spark, 1 = dollar bill, 2 = coin
+      const pX = new Float32Array(POOL_SIZE);
+      const pY = new Float32Array(POOL_SIZE);
+      const pVx = new Float32Array(POOL_SIZE);
+      const pVy = new Float32Array(POOL_SIZE);
+      const pLife = new Float32Array(POOL_SIZE);
+      const pMaxLife = new Float32Array(POOL_SIZE);
+      const pColor = new Uint32Array(POOL_SIZE);
+      let poolCursor = 0;
+
+      function resetParticlePool() {
+        pActive.fill(0);
+        poolCursor = 0;
+      }
+
+      function allocParticle(kind, x, y, vx, vy, maxLife, colorHex) {
+        for (let attempt = 0; attempt < POOL_SIZE; attempt++) {
+          const idx = (poolCursor + attempt) % POOL_SIZE;
+          if (pActive[idx] === 0) {
+            poolCursor = (idx + 1) % POOL_SIZE;
+            pActive[idx] = 1;
+            pKind[idx] = kind;
+            pX[idx] = x;
+            pY[idx] = y;
+            pVx[idx] = vx;
+            pVy[idx] = vy;
+            pLife[idx] = maxLife;
+            pMaxLife[idx] = maxLife;
+            pColor[idx] = colorHex;
+            return idx;
+          }
+        }
+        return -1;
+      }
+
+      /* =====================================================================
+         4. SEVEN STOREFRONT SCENES (10-SECOND ROTATION, CONTINUOUS MARQUEE)
+         ===================================================================== */
+      let customMarqueeText = 'HOT COFFEE · ICE COLD BEER · MEGA LOTTO · OPEN DAILY!';
+      let lastRenderedSceneIndex = -1;
+      let marqueeDistancePx = 0; // Strictly accumulated from dtSec * speedMultiplier
+      let fireworkSpawnTimer = 0;
+      let lottoSpawnTimer = 0;
+
+      const FIREWORK_COLORS = [
+        HEX_GOLD,
+        HEX_CYAN,
+        HEX_NEON_PINK,
+        HEX_GREEN,
+        HEX_ORANGE,
+        HEX_WHITE
+      ];
+
+      function triggerFireworkBurst(cx, cy, paletteHex) {
+        const count = 14;
+        for (let i = 0; i < count; i++) {
+          const angle = (Math.PI * 2 * i) / count + ((i & 1) * 0.14);
+          const speed = 12 + ((i * 5) % 14);
+          const vx = Math.cos(angle) * speed;
+          const vy = Math.sin(angle) * speed - 4;
+          allocParticle(0, cx, cy, vx, vy, 1.05, paletteHex);
+        }
+      }
+
+      // Scene 1: OPEN Sign
+      function renderOpenSignScene(t) {
+        clearBuffer(HEX_OFF);
+        drawSlideBorder(HEX_NEON_PINK, HEX_GOLD, t);
+
+        const pulse = Math.sin(t * 5.0) >= 0;
+        const mainColor = pulse ? HEX_GREEN : HEX_CYAN;
+
+        // Big centered OPEN sign in 5x7 font at scale 4 (width = 4*24 - 4 = 92, height = 28)
+        drawTextHex5x7('OPEN', 18, 17, 4, mainColor);
+        drawTextHex3x5('WELCOME IN · COME ON BY', 18, 52, 1, HEX_WHITE);
+      }
+
+      // Scene 2: Continuous Scrolling Text Marquee (driven strictly by marqueeDistancePx)
+      function renderScrollingTextScene(t, dtSec) {
+        clearBuffer(HEX_OFF);
+        drawSlideBorder(HEX_CYAN, HEX_GOLD, t);
+
+        // Advance smoothly by accumulated dtSec * speedMultiplier (speedMultiplier already applied to dtSec)
+        marqueeDistancePx += dtSec * 28.0;
+
+        const text = (customMarqueeText || 'HOT COFFEE · ICE COLD BEER · MEGA LOTTO').trim();
+        const scale = 3;
+        const textWidth = measureTextHex5x7(text, scale);
+        const usableSpan = COLS - 6;
+        const loopSpan = Math.max(usableSpan + textWidth, textWidth + 24);
+        const wrappedOffset = marqueeDistancePx % loopSpan;
+        const xPos = (COLS - 3) - wrappedOffset;
+        const yPos = Math.round((ROWS - 7 * scale) / 2);
+
+        drawTextHex5x7(text, xPos, yPos, scale, HEX_GOLD);
+        drawTextHex3x5('MARQUEE', 6, 6, 1, HEX_GREEN);
+      }
+
+      // Scene 3: Steaming Coffee (Shifted left to x=8..36 so right-side text has wide margin)
+      function renderCoffeeScene(t) {
+        clearBuffer(HEX_OFF);
+        drawSlideBorder(HEX_AMBER, HEX_GOLD, t);
+
+        // Saucer & mug shifted left (x: 8..34)
+        fillRect(8, 56, 26, 3, HEX_WHITE);
+        fillRect(10, 59, 22, 2, HEX_STEAM);
+
+        fillRect(11, 32, 20, 24, HEX_WHITE);
+        fillRect(13, 34, 16, 4, HEX_COFFEE_DK);
+        fillRect(13, 38, 16, 16, HEX_COFFEE_BRN);
+        fillRect(14, 40, 2, 13, HEX_STEAM);
+
+        // Mug handle
+        fillRect(31, 36, 4, 2, HEX_WHITE);
+        fillRect(33, 38, 2, 10, HEX_WHITE);
+        fillRect(31, 48, 4, 2, HEX_WHITE);
+
+        // Lightweight steam columns above left-shifted cup
+        const steamCols = [16, 21, 26];
+        for (let s = 0; s < steamCols.length; s++) {
+          const bx = steamCols[s];
+          for (let py = 10; py <= 29; py += 2) {
+            const age = (29 - py) / 19;
+            const sway = Math.round(Math.sin(py * 0.35 - t * 3.5 + s * 1.8) * (1 + age * 2));
+            blendPixel(bx + sway, py, HEX_STEAM, Math.max(0.2, 0.85 - age * 0.6));
+          }
+        }
+
+        // Right-side copy starting at x=44 with generous right margin
+        drawTextHex5x7('HOT', 44, 18, 2, HEX_AMBER);
+        drawTextHex5x7('COFFEE', 44, 35, 2, HEX_GOLD);
+        drawTextHex3x5('FRESH BREW ALL DAY', 44, 54, 1, HEX_GREEN);
+      }
+
+      // Scene 4: Cold Beer (Mug + Foam + Rising Bubbles shifted left to x=7..37)
+      function renderColdBeerScene(t) {
+        clearBuffer(HEX_OFF);
+        drawSlideBorder(HEX_CYAN, HEX_ICE_BLUE, t);
+
+        // Mug shifted left (x: 7..31)
+        fillRect(7, 20, 24, 39, HEX_ICE_BLUE);
+        fillRect(9, 27, 20, 30, HEX_BEER_BODY);
+        fillRect(24, 27, 5, 30, HEX_BEER_DEEP);
+        fillRect(10, 29, 2, 26, HEX_WHITE);
+
+        // Handle
+        fillRect(31, 25, 4, 3, HEX_ICE_BLUE);
+        fillRect(34, 28, 2, 20, HEX_ICE_BLUE);
+        fillRect(31, 48, 4, 3, HEX_ICE_BLUE);
+
+        // Foam head
+        const bob = Math.round(Math.sin(t * 2.8));
+        fillRect(6, 17 + bob, 26, 8, HEX_WHITE);
+        fillRect(9, 25 + bob, 5, 2, HEX_STEAM);
+        fillRect(20, 25 + bob, 6, 3, HEX_WHITE);
+
+        // Rising bubbles inside beer
+        for (let b = 0; b < 8; b++) {
+          const bx = 12 + ((b * 4) % 15);
+          const travel = (t * (11 + (b % 3) * 4) + b * 7) % 25;
+          const by = Math.round(54 - travel);
+          setPixel(bx, by, HEX_GOLD);
+        }
+
+        // Right-side copy starting at x=44 with generous right margin
+        drawTextHex5x7('ICE COLD', 44, 18, 2, HEX_CYAN);
+        drawTextHex5x7('BEER', 44, 35, 2, HEX_GOLD);
+        drawTextHex3x5('FROSTY ON TAP', 44, 54, 1, HEX_ICE_BLUE);
+      }
+
+      // Scene 5: Store Hours (Mon - Sun clean schedule)
+      function renderStoreHoursScene(t) {
+        clearBuffer(HEX_OFF);
+        drawSlideBorder(HEX_GREEN, HEX_GOLD, t);
+
+        fillRect(6, 4, COLS - 12, 9, HEX_DIM_BLUE);
+        drawTextHex5x7('STORE HOURS', 31, 5, 1, HEX_GOLD);
+
+        const schedule = [
+          { day: 'MON', hrs: '06:00 - 22:00', col: HEX_WHITE },
+          { day: 'TUE', hrs: '06:00 - 22:00', col: HEX_WHITE },
+          { day: 'WED', hrs: '06:00 - 22:00', col: HEX_WHITE },
+          { day: 'THU', hrs: '06:00 - 23:00', col: HEX_WHITE },
+          { day: 'FRI', hrs: '06:00 - 00:00', col: HEX_CYAN },
+          { day: 'SAT', hrs: '07:00 - 00:00', col: HEX_CYAN },
+          { day: 'SUN', hrs: '07:00 - 21:00', col: HEX_AMBER }
+        ];
+
+        const activeRow = Math.floor(t * 1.1) % schedule.length;
+        for (let i = 0; i < schedule.length; i++) {
+          const y = 16 + i * 7;
+          const item = schedule[i];
+          const hi = i === activeRow;
+          if (hi) {
+            fillRect(8, y - 1, COLS - 16, 7, HEX_DIM_BLUE);
+          }
+          drawTextHex5x7(item.day, 12, y, 1, hi ? HEX_GREEN : HEX_GOLD);
+          drawTextHex5x7(item.hrs, 48, y, 1, hi ? HEX_WHITE : item.col);
+        }
+      }
+
+      // Scene 6: Fireworks (Burst rockets + glowing embers using fixed particle pool)
+      function renderFireworksScene(t, dtSec) {
+        for (let i = 0; i < CELL_COUNT; i++) {
+          const cur = frameBuffer[i];
+          if (cur !== HEX_OFF) {
+            frameBuffer[i] = blendOverArgb(HEX_OFF, cur, 0.36);
+          }
+        }
+
+        drawSlideBorder(HEX_NEON_PINK, HEX_GOLD, t);
+
+        fireworkSpawnTimer -= dtSec;
+        if (fireworkSpawnTimer <= 0) {
+          fireworkSpawnTimer = 0.85;
+          const burstIndex = Math.floor(t * 1.2);
+          const bx = 22 + ((burstIndex * 31) % 84);
+          const by = 14 + ((burstIndex * 13) % 22);
+          const pal = FIREWORK_COLORS[burstIndex % FIREWORK_COLORS.length];
+          triggerFireworkBurst(bx, by, pal);
+        }
+
+        drawTextHex3x5('FIREWORKS', 6, 5, 1, HEX_GOLD);
+
+        for (let i = 0; i < POOL_SIZE; i++) {
+          if (pActive[i] === 0 || pKind[i] !== 0) continue;
+          pLife[i] -= dtSec;
+          if (pLife[i] <= 0) {
+            pActive[i] = 0;
+            continue;
+          }
+          pVy[i] += 14.0 * dtSec;
+          pX[i] += pVx[i] * dtSec;
+          pY[i] += pVy[i] * dtSec;
+
+          const ratio = Math.max(0, pLife[i] / pMaxLife[i]);
+          blendPixel(Math.round(pX[i]), Math.round(pY[i]), pColor[i], ratio);
+        }
+      }
+
+      // Scene 7: Money Flow Up Lotto (Rising bills/coins + lotto balls & jackpot banner)
+      function renderMoneyLottoScene(t, dtSec) {
+        clearBuffer(HEX_OFF);
+        drawSlideBorder(HEX_GREEN, HEX_GOLD, t);
+
+        fillRect(6, 4, COLS - 12, 10, HEX_DIM_BLUE);
+        drawTextHex5x7('MEGA LOTTO', 10, 6, 1, HEX_GOLD);
+        drawTextHex3x5('$$$', 102, 7, 1, HEX_GREEN);
+
+        const ballNums = ['07', '19', '28', '42', '55'];
+        const ballColors = [HEX_CYAN, HEX_GOLD, HEX_NEON_PINK, HEX_GREEN, HEX_AMBER];
+        for (let b = 0; b < ballNums.length; b++) {
+          const bx = 9 + b * 22;
+          const by = 55 + Math.round(Math.sin(t * 3 + b) * 1.5);
+          fillRect(bx, by, 14, 11, ballColors[b]);
+          drawTextHex3x5(ballNums[b], bx + 3, by + 3, 1, HEX_OFF);
+        }
+
+        lottoSpawnTimer -= dtSec;
+        if (lottoSpawnTimer <= 0) {
+          lottoSpawnTimer = 0.26;
+          const seed = Math.floor(t * 10);
+          const spawnX = 12 + ((seed * 23) % 100);
+          const isBill = (seed & 1) === 0;
+          allocParticle(
+            isBill ? 1 : 2,
+            spawnX,
+            51,
+            Math.sin(seed) * 3.5,
+            -(14 + (seed % 8)),
+            2.4,
+            isBill ? HEX_BILL_GRN : HEX_GOLD
+          );
+        }
+
+        for (let i = 0; i < POOL_SIZE; i++) {
+          if (pActive[i] === 0) continue;
+          const kind = pKind[i];
+          if (kind !== 1 && kind !== 2) continue;
+
+          pLife[i] -= dtSec;
+          if (pLife[i] <= 0 || pY[i] < 15) {
+            pActive[i] = 0;
+            continue;
+          }
+
+          pX[i] += (pVx[i] + Math.sin(t * 4 + i) * 2.5) * dtSec;
+          pY[i] += pVy[i] * dtSec;
+
+          const ix = Math.round(pX[i]);
+          const iy = Math.round(pY[i]);
+
+          if (kind === 1) {
+            fillRect(ix, iy, 7, 4, HEX_BILL_GRN);
+            drawRectOutline(ix, iy, 7, 4, HEX_GREEN);
+            setPixel(ix + 3, iy + 1, HEX_WHITE);
+          } else {
+            fillRect(ix, iy, 4, 4, HEX_GOLD);
+            setPixel(ix + 1, iy + 1, HEX_WHITE);
+          }
+        }
+      }
+
+      const SCENES = [
+        { id: 'open', name: 'OPEN SIGN', render: renderOpenSignScene },
+        { id: 'marquee', name: 'SCROLLING TEXT', render: renderScrollingTextScene },
+        { id: 'coffee', name: 'COFFEE', render: renderCoffeeScene },
+        { id: 'beer', name: 'COLD BEER', render: renderColdBeerScene },
+        { id: 'hours', name: 'STORE HOURS', render: renderStoreHoursScene },
+        { id: 'fireworks', name: 'FIREWORKS', render: renderFireworksScene },
+        { id: 'lotto', name: 'MONEY LOTTO', render: renderMoneyLottoScene }
+      ];
+
+      /* =====================================================================
+         5. DIRTY-CELL DOM SYNCHRONIZATION
+         ===================================================================== */
+      function flushBufferToDom() {
+        let changedCount = 0;
+        for (let i = 0; i < CELL_COUNT; i++) {
+          const nextHex = frameBuffer[i];
+          if (nextHex !== prevBuffer[i]) {
+            prevBuffer[i] = nextHex;
+            cellElements[i].style.backgroundColor = getCssForHex(nextHex);
+            changedCount++;
+          }
+        }
+        return changedCount;
+      }
+
+      /* =====================================================================
+         6. STATE, ROTATION TIMER, CONTROLS & FULLSCREEN ISOLATION
+         ===================================================================== */
+      let currentSceneIndex = 0;
+      let sceneElapsedMs = 0;
+      let animTimeSec = 0;
+      let autoRotate = true;
+      let isPaused = false;
+      let speedMultiplier = 1.0;
+      let lastFrameTime = 0;
+      let patchAccumMs = 0;
+      let fpsFrames = 0;
+      let fpsAccumMs = 0;
+      let lastDirtyCells = 0;
+      let isFallbackFullscreen = false;
+
+      const statusPillEl = document.getElementById('statusPill');
+      const statusTextEl = document.getElementById('statusText');
+      const rotateProgressFillEl = document.getElementById('rotateProgressFill');
+      const fpsCounterEl = document.getElementById('fpsCounter');
+      const dirtyCounterEl = document.getElementById('dirtyCounter');
+      const pauseBtnEl = document.getElementById('pauseBtn');
+      const autoRotateCheckEl = document.getElementById('autoRotateCheck');
+      const scrollTextInputEl = document.getElementById('scrollTextInput');
+      const speedRangeEl = document.getElementById('speedRange');
+      const speedValueEl = document.getElementById('speedValue');
+      const fullscreenBtnEl = document.getElementById('fullscreenBtn');
+      const stageWrapperEl = document.getElementById('stageWrapper');
+      const sceneButtons = Array.from(document.querySelectorAll('.scene-btn'));
+      const fpsButtons = Array.from(document.querySelectorAll('.fps-btn'));
+
+      function syncFpsButtons() {
+        fpsButtons.forEach(function (btn) {
+          const val = Number(btn.dataset.fps);
+          btn.classList.toggle('active', val === targetPatchFps);
+        });
+      }
+
+      function setTargetFps(nextFps) {
+        const numeric = Number(nextFps);
+        if (ALLOWED_FPS_TARGETS.indexOf(numeric) === -1) return;
+        targetPatchFps = numeric;
+        frameIntervalMs = 1000 / targetPatchFps;
+        patchAccumMs = 0;
+        fpsFrames = 0;
+        fpsAccumMs = 0;
+        syncFpsButtons();
+        fpsCounterEl.textContent = 'FPS: ' + targetPatchFps + '/' + targetPatchFps;
+      }
+
+      function syncSceneButtons() {
+        sceneButtons.forEach((btn) => {
+          const idx = Number(btn.dataset.scene);
+          btn.classList.toggle('active', idx === currentSceneIndex);
+        });
+      }
+
+      function selectScene(index, resetTimer) {
+        const shouldReset = resetTimer === undefined ? true : resetTimer;
+        const normalized = ((index % SCENES.length) + SCENES.length) % SCENES.length;
+        currentSceneIndex = normalized;
+        if (shouldReset) {
+          sceneElapsedMs = 0;
+        }
+        resetParticlePool();
+        fireworkSpawnTimer = 0;
+        lottoSpawnTimer = 0;
+        syncSceneButtons();
+        updateStatusHud();
+      }
+
+      function updateStatusHud() {
+        const scene = SCENES[currentSceneIndex];
+        const remainingSec = Math.max(0, (SCENE_DURATION_MS - sceneElapsedMs) / 1000).toFixed(1);
+        const ratio = Math.min(1, Math.max(0, sceneElapsedMs / SCENE_DURATION_MS));
+        rotateProgressFillEl.style.transform = 'scaleX(' + ratio.toFixed(3) + ')';
+
+        if (isPaused) {
+          statusPillEl.classList.add('paused');
+          statusTextEl.textContent = 'PAUSED · SCENE ' + (currentSceneIndex + 1) + '/7: ' + scene.name;
+        } else if (autoRotate) {
+          statusPillEl.classList.remove('paused');
+          statusTextEl.textContent =
+            'SCENE ' + (currentSceneIndex + 1) + '/7: ' + scene.name + ' · ' + remainingSec + 's';
+        } else {
+          statusPillEl.classList.remove('paused');
+          statusTextEl.textContent = 'MANUAL · SCENE ' + (currentSceneIndex + 1) + '/7: ' + scene.name;
+        }
+      }
+
+      function renderCurrentFrame(dtSec) {
+        if (lastRenderedSceneIndex !== currentSceneIndex) {
+          clearBuffer(HEX_OFF);
+          lastRenderedSceneIndex = currentSceneIndex;
+        }
+        SCENES[currentSceneIndex].render(animTimeSec, dtSec);
+        lastDirtyCells = flushBufferToDom();
+      }
+
+      function tick(now) {
+        if (!lastFrameTime) {
+          lastFrameTime = now;
+        }
+        const rawDeltaMs = Math.min(250, Math.max(0, now - lastFrameTime));
+        lastFrameTime = now;
+
+        if (!isPaused) {
+          const scaledDeltaMs = rawDeltaMs * speedMultiplier;
+          animTimeSec += scaledDeltaMs / 1000;
+
+          if (autoRotate) {
+            sceneElapsedMs += rawDeltaMs;
+            if (sceneElapsedMs >= SCENE_DURATION_MS) {
+              sceneElapsedMs = sceneElapsedMs % SCENE_DURATION_MS;
+              const nextIdx = (currentSceneIndex + 1) % SCENES.length;
+              selectScene(nextIdx, false);
+            }
+          }
+        }
+
+        patchAccumMs += rawDeltaMs;
+        if (patchAccumMs >= frameIntervalMs) {
+          const stepSec = isPaused ? 0 : (patchAccumMs / 1000) * speedMultiplier;
+          patchAccumMs = patchAccumMs % frameIntervalMs;
+          renderCurrentFrame(stepSec);
+          updateStatusHud();
+
+          fpsFrames++;
+          fpsAccumMs += frameIntervalMs;
+          if (fpsAccumMs >= 600) {
+            const fps = Math.round((fpsFrames * 1000) / fpsAccumMs);
+            fpsCounterEl.textContent = 'FPS: ' + fps + '/' + targetPatchFps;
+            dirtyCounterEl.textContent = 'DIRTY CELLS: ' + lastDirtyCells;
+            fpsFrames = 0;
+            fpsAccumMs = 0;
+          }
+        }
+
+        requestAnimationFrame(tick);
+      }
+
+      function getFullscreenElement() {
+        return (
+          document.fullscreenElement ||
+          document.webkitFullscreenElement ||
+          document.mozFullScreenElement ||
+          document.msFullscreenElement ||
+          null
+        );
+      }
+
+      function syncFullscreenClass() {
+        const active = Boolean(getFullscreenElement()) || isFallbackFullscreen;
+        document.body.classList.toggle('is-fullscreen', active);
+      }
+
+      function toggleFullscreenSign() {
+        const activeFs = getFullscreenElement();
+        if (activeFs) {
+          isFallbackFullscreen = false;
+          const exitFn =
+            document.exitFullscreen ||
+            document.webkitExitFullscreen ||
+            document.mozCancelFullScreen ||
+            document.msExitFullscreen;
+          if (exitFn) {
+            try {
+              const res = exitFn.call(document);
+              if (res && typeof res.catch === 'function') {
+                res.catch(function () {
+                  syncFullscreenClass();
+                });
+              }
+            } catch (err) {
+              syncFullscreenClass();
+            }
+          }
+          syncFullscreenClass();
+          return;
+        }
+
+        if (isFallbackFullscreen) {
+          isFallbackFullscreen = false;
+          syncFullscreenClass();
+          return;
+        }
+
+        const target = stageWrapperEl;
+        const reqFn =
+          target.requestFullscreen ||
+          target.webkitRequestFullscreen ||
+          target.mozRequestFullScreen ||
+          target.msRequestFullscreen;
+
+        if (reqFn) {
+          try {
+            const promise = reqFn.call(target);
+            if (promise && typeof promise.catch === 'function') {
+              promise.catch(function () {
+                isFallbackFullscreen = true;
+                syncFullscreenClass();
+              });
+            }
+          } catch (err) {
+            isFallbackFullscreen = true;
+            syncFullscreenClass();
+          }
+        } else {
+          isFallbackFullscreen = true;
+          syncFullscreenClass();
+        }
+      }
+
+      // Wire up interactive controls
+      sceneButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const idx = Number(btn.dataset.scene);
+          selectScene(idx, true);
+          renderCurrentFrame(0);
+        });
+      });
+
+      pauseBtnEl.addEventListener('click', function () {
+        isPaused = !isPaused;
+        pauseBtnEl.textContent = isPaused ? 'Resume' : 'Pause';
+        pauseBtnEl.classList.toggle('active', isPaused);
+        updateStatusHud();
+      });
+
+      autoRotateCheckEl.addEventListener('change', function () {
+        autoRotate = Boolean(autoRotateCheckEl.checked);
+        if (autoRotate) {
+          sceneElapsedMs = 0;
+        }
+        updateStatusHud();
+      });
+
+      scrollTextInputEl.addEventListener('input', function () {
+        customMarqueeText = scrollTextInputEl.value;
+        if (currentSceneIndex === 1) {
+          renderCurrentFrame(0);
+        }
+      });
+
+      speedRangeEl.addEventListener('input', function () {
+        speedMultiplier = Number(speedRangeEl.value) || 1.0;
+        speedValueEl.textContent = speedMultiplier.toFixed(2) + 'x';
+      });
+
+      fpsButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          setTargetFps(btn.dataset.fps);
+          renderCurrentFrame(0);
+        });
+      });
+
+      fullscreenBtnEl.addEventListener('click', function () {
+        toggleFullscreenSign();
+      });
+
+      document.addEventListener('fullscreenchange', syncFullscreenClass);
+      document.addEventListener('webkitfullscreenchange', syncFullscreenClass);
+
+      document.addEventListener('keydown', function (e) {
+        const tag = e.target && e.target.tagName ? e.target.tagName.toUpperCase() : '';
+        const isTyping = tag === 'INPUT' || tag === 'TEXTAREA';
+
+        if (e.key === 'Escape' && isFallbackFullscreen) {
+          isFallbackFullscreen = false;
+          syncFullscreenClass();
+          return;
+        }
+
+        if (isTyping) return;
+
+        if (e.key >= '1' && e.key <= '7') {
+          selectScene(Number(e.key) - 1, true);
+          renderCurrentFrame(0);
+        } else if (e.key === ' ') {
+          e.preventDefault();
+          isPaused = !isPaused;
+          pauseBtnEl.textContent = isPaused ? 'Resume' : 'Pause';
+          pauseBtnEl.classList.toggle('active', isPaused);
+          updateStatusHud();
+        } else if (e.key === 'f' || e.key === 'F') {
+          e.preventDefault();
+          toggleFullscreenSign();
+        }
+      });
+
+      // Build all 9,216 physical cells and paint frame 0 synchronously on load
+      buildPhysicalMatrixGrid();
+      syncFpsButtons();
+      fpsCounterEl.textContent = 'FPS: ' + targetPatchFps + '/' + targetPatchFps;
+      selectScene(0, true);
+      renderCurrentFrame(0);
+      updateStatusHud();
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>
