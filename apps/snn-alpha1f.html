@@ -1,0 +1,2523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SNN — Sports News Network</title>
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS & FLUSH ULTRA-DARK BROADCAST STUDIO PALETTE
+       ========================================================================== */
+    :root {
+      --bg-void: #020306;
+      --bg-studio: #05070b;
+      --bg-panel: #090d14;
+      --bg-panel-alt: #0d121c;
+      --hairline-dark: #161b26;
+      --accent-crimson: #dc1417;
+      --accent-crimson-bright: #ff2428;
+      --accent-crimson-glow: rgba(220, 20, 23, 0.55);
+      --accent-blue-glow: rgba(37, 99, 235, 0.36);
+      --accent-cyan: #38bdf8;
+      --accent-gold: #facc15;
+      --text-primary: #ffffff;
+      --text-secondary: #e2e8f0;
+      --text-muted: #94a3b8;
+      --focus-ring: #fde047;
+      --font-display: 'Arial Narrow', 'Roboto Condensed', 'Helvetica Neue', Arial, sans-serif;
+      --font-body: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      --ticker-duration: 260s;
+    }
+
+    /* ==========================================================================
+       2. RESET & VIEWPORT SCALING (960x540 -> 1280x720 -> 1920x1080)
+       ========================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background-color: var(--bg-void);
+      color: var(--text-primary);
+      font-family: var(--font-body);
+      overflow: hidden;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .viewport-stage {
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 22% 15%, #0c1730 0%, #020306 75%);
+      overflow: hidden;
+    }
+
+    .snn-broadcast-frame {
+      width: 100%;
+      height: 100%;
+      max-width: calc(100vh * (16 / 9));
+      max-height: calc(100vw * (9 / 16));
+      aspect-ratio: 16 / 9;
+      background: var(--bg-studio);
+      border: none;
+      box-shadow: none;
+      display: grid;
+      grid-template-rows: 11% 1fr 7.8%;
+      position: relative;
+      overflow: hidden;
+      font-size: clamp(12px, min(1.22vw, 2.18vh), 26px);
+    }
+
+    .snn-broadcast-frame::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse at 12% 4%, rgba(37, 99, 235, 0.14) 0%, transparent 38%),
+        radial-gradient(ellipse at 72% 45%, rgba(220, 20, 23, 0.08) 0%, transparent 45%);
+      z-index: 1;
+    }
+
+    [data-focusable]:focus-visible {
+      outline: 2.5px solid var(--focus-ring) !important;
+      outline-offset: -2px;
+      box-shadow: 0 0 18px rgba(253, 224, 71, 0.8) !important;
+      z-index: 40;
+    }
+
+    /* ==========================================================================
+       3. TOP HEADER BAR (BLUE SNN BLOCK + LARGE LIVE & CLOCK)
+       ========================================================================== */
+    .snn-header {
+      display: grid;
+      grid-template-columns: 33% 1fr 24.5%;
+      align-items: stretch;
+      background: linear-gradient(90deg, #0b1938 0%, #070c16 42%, #05070c 100%);
+      border-bottom: 1px solid var(--hairline-dark);
+      position: relative;
+      z-index: 30;
+    }
+
+    .snn-brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75em;
+      padding: 0 1em;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse at 24% 50%, rgba(37, 108, 255, 0.45) 0%, rgba(13, 38, 96, 0.2) 60%, transparent 85%),
+        linear-gradient(125deg, #102a63 0%, #091636 68%, #070b14 100%);
+      border-right: 1px solid var(--hairline-dark);
+    }
+
+    .snn-logo-letters {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-style: italic;
+      font-size: 2.75em;
+      line-height: 0.82;
+      letter-spacing: -0.04em;
+      color: #ffffff;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.9), 0 0 18px var(--accent-blue-glow);
+    }
+
+    .snn-logo-slashes {
+      display: flex;
+      gap: 0.14em;
+      margin-left: 0.22em;
+      transform: skewX(-18deg);
+    }
+
+    .snn-logo-slashes span {
+      display: block;
+      width: 0.24em;
+      height: 1.9em;
+      background: var(--accent-crimson);
+      box-shadow: 0 0 10px var(--accent-crimson-glow);
+    }
+
+    .snn-logo-slashes span:nth-child(2) { opacity: 0.84; }
+    .snn-logo-slashes span:nth-child(3) { opacity: 0.62; }
+
+    .snn-brand-subtitle {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-style: italic;
+      font-size: 0.98em;
+      line-height: 1.02;
+      letter-spacing: 0.02em;
+      color: #f8fafc;
+      text-transform: uppercase;
+    }
+
+    .snn-nav {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      height: 100%;
+    }
+
+    .nav-tab {
+      appearance: none;
+      border: none;
+      border-right: 1px solid var(--hairline-dark);
+      background: transparent;
+      color: #f1f5f9;
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 1.15em;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.22em;
+      transition: background-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .nav-tab:hover {
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .nav-tab.active {
+      background: radial-gradient(ellipse at 50% 85%, rgba(220, 20, 23, 0.92) 0%, #960b0e 100%);
+      color: #ffffff;
+      box-shadow: inset 0 -3px 0 #ffffff, 0 0 22px rgba(220, 20, 23, 0.5);
+    }
+
+    .more-dropdown {
+      position: absolute;
+      top: 100%;
+      left: 33%;
+      width: 42.5%;
+      background: rgba(9, 13, 20, 0.98);
+      border: 1px solid var(--hairline-dark);
+      border-top: none;
+      box-shadow: 0 18px 36px rgba(0, 0, 0, 0.95);
+      display: none;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.35em;
+      padding: 0.5em;
+      z-index: 60;
+    }
+
+    .more-dropdown.open {
+      display: grid;
+      animation: fadeDown 0.18s ease-out;
+    }
+
+    @keyframes fadeDown {
+      from { opacity: 0; transform: translateY(-5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .dropdown-item {
+      appearance: none;
+      border: 1px solid var(--hairline-dark);
+      background: var(--bg-panel-alt);
+      color: #ffffff;
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 0.95em;
+      padding: 0.45em 0.35em;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .dropdown-item:hover,
+    .dropdown-item.active {
+      background: var(--accent-crimson);
+      box-shadow: 0 0 12px var(--accent-crimson-glow);
+    }
+
+    .snn-status-bar {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 0.7em;
+      padding: 0 0.9em;
+      background: radial-gradient(ellipse at 90% 50%, rgba(220, 20, 23, 0.14) 0%, transparent 72%);
+    }
+
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.38em;
+      background: linear-gradient(180deg, #e6171a 0%, #aa0c0f 100%);
+      color: #ffffff;
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 1.24em;
+      letter-spacing: 0.05em;
+      padding: 0.24em 0.68em;
+      border-radius: 3px;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 0 18px rgba(220, 20, 23, 0.75);
+    }
+
+    .live-pill.is-feed {
+      background: linear-gradient(180deg, #1d4ed8 0%, #1e3a8a 100%);
+      box-shadow: 0 0 16px rgba(37, 99, 235, 0.65);
+    }
+
+    .live-dot {
+      width: 0.55em;
+      height: 0.55em;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 0 6px #ffffff;
+      animation: pulseDot 1.8s infinite ease-in-out;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.84); }
+    }
+
+    .local-clock {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 1.32em;
+      color: #ffffff;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      text-shadow: 0 1px 8px rgba(0, 0, 0, 0.95);
+    }
+
+    /* ==========================================================================
+       4. FLUSH EDGE-TO-EDGE BROADCAST BODY (70% HERO/GRID + 30% SIDEBAR)
+       ========================================================================== */
+    .snn-body {
+      display: grid;
+      grid-template-columns: 70% 30%;
+      gap: 0;
+      min-height: 0;
+      overflow: hidden;
+      background: var(--bg-studio);
+      position: relative;
+      z-index: 2;
+    }
+
+    .snn-main-column {
+      display: grid;
+      grid-template-rows: 78% 1fr;
+      gap: 0;
+      min-height: 0;
+      border-right: 1px solid var(--hairline-dark);
+      position: relative;
+    }
+
+    .snn-main-column.mode-headlines {
+      grid-template-rows: 1fr;
+    }
+
+    .hero-card {
+      position: relative;
+      border-bottom: 1px solid var(--hairline-dark);
+      overflow: hidden;
+      background: #04060b;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 0.85em 1.35em 0.58em;
+      cursor: pointer;
+    }
+
+    /* Contained subtle motion & zoom inside the hero container */
+    @keyframes heroKenBurnsA {
+      0% {
+        transform: scale(1.04) translate3d(-1.4%, -0.8%, 0);
+      }
+      50% {
+        transform: scale(1.11) translate3d(1.2%, 0.7%, 0);
+      }
+      100% {
+        transform: scale(1.05) translate3d(-0.8%, 0.9%, 0);
+      }
+    }
+
+    @keyframes heroKenBurnsB {
+      0% {
+        transform: scale(1.1) translate3d(1.3%, -0.9%, 0);
+      }
+      50% {
+        transform: scale(1.04) translate3d(-1.1%, 0.8%, 0);
+      }
+      100% {
+        transform: scale(1.09) translate3d(0.7%, -0.5%, 0);
+      }
+    }
+
+    .hero-bg-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 20%;
+      z-index: 1;
+      opacity: 0;
+      transform: scale(1.05) translate3d(0, 0, 0);
+      transition: opacity 1.8s ease-in-out;
+      will-change: opacity, transform;
+      animation-duration: 24s;
+      animation-timing-function: ease-in-out;
+      animation-iteration-count: infinite;
+      animation-direction: alternate;
+      animation-play-state: paused;
+    }
+
+    #heroImageA {
+      animation-name: heroKenBurnsA;
+    }
+
+    #heroImageB {
+      animation-name: heroKenBurnsB;
+    }
+
+    .hero-bg-layer.is-visible {
+      opacity: 1;
+      animation-play-state: running;
+    }
+
+    .hero-vignette {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse at 65% 32%, transparent 24%, rgba(3, 5, 9, 0.58) 76%, rgba(2, 3, 7, 0.94) 100%),
+        linear-gradient(180deg, rgba(3, 5, 9, 0.32) 0%, rgba(3, 5, 9, 0.04) 30%, rgba(4, 6, 11, 0.82) 66%, rgba(4, 6, 11, 0.99) 100%),
+        linear-gradient(90deg, rgba(4, 6, 11, 0.9) 0%, rgba(4, 6, 11, 0.34) 55%, rgba(4, 6, 11, 0.48) 100%);
+    }
+
+    .hero-network-glow {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 16% 84%, rgba(220, 20, 23, 0.18) 0%, transparent 42%),
+        radial-gradient(circle at 86% 18%, rgba(56, 189, 248, 0.09) 0%, transparent 45%);
+    }
+
+    .hero-content {
+      position: relative;
+      z-index: 3;
+      max-width: 88%;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: flex-end;
+      gap: 0.4em;
+      margin-bottom: 0.48em;
+      opacity: 1;
+      transition: opacity 1.1s ease-in-out;
+    }
+
+    .hero-content.is-fading {
+      opacity: 0;
+    }
+
+    .hero-meta-row {
+      display: flex;
+      align-items: center;
+      gap: 0.65em;
+    }
+
+    .hero-category-badge {
+      display: inline-flex;
+      align-items: center;
+      background: var(--accent-crimson);
+      color: #ffffff;
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 0.96em;
+      letter-spacing: 0.05em;
+      padding: 0.22em 0.7em;
+      border-radius: 2px;
+      text-transform: uppercase;
+      box-shadow: 0 0 16px var(--accent-crimson-glow);
+    }
+
+    .hero-timestamp {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 0.88em;
+      color: #e2e8f0;
+      letter-spacing: 0.03em;
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.95);
+    }
+
+    .hero-headline {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 2.75em;
+      line-height: 1.01;
+      letter-spacing: -0.01em;
+      color: #ffffff;
+      text-shadow: 0 3px 16px rgba(0, 0, 0, 0.98);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .hero-summary {
+      font-family: var(--font-body);
+      font-size: 1.08em;
+      line-height: 1.3;
+      color: #e6edf8;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.98);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      max-width: 92%;
+    }
+
+    .hero-baseline-bar {
+      position: relative;
+      z-index: 4;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75em;
+      padding-top: 0.16em;
+    }
+
+    .hero-pagination {
+      display: flex;
+      align-items: center;
+      gap: 0.28em;
+      flex: 1;
+    }
+
+    .hero-dot {
+      height: 0.34em;
+      flex: 1;
+      border-radius: 2px;
+      border: none;
+      background: rgba(255, 255, 255, 0.24);
+      cursor: pointer;
+      transition: background-color 0.35s ease, transform 0.35s ease, box-shadow 0.35s ease;
+    }
+
+    .hero-dot:hover {
+      background: rgba(255, 255, 255, 0.55);
+    }
+
+    .hero-dot.active {
+      background: var(--accent-crimson);
+      box-shadow: 0 0 10px var(--accent-crimson-bright);
+      transform: scaleY(1.35);
+    }
+
+    .hero-slide-counter {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 0.88em;
+      color: #e2e8f0;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .secondary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0;
+      min-height: 0;
+      background: var(--bg-panel);
+    }
+
+    .news-card {
+      position: relative;
+      border-right: 1px solid var(--hairline-dark);
+      background: var(--bg-panel);
+      overflow: hidden;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 0.45em 0.68em;
+    }
+
+    .news-card:last-child {
+      border-right: none;
+    }
+
+    .news-card-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 22%;
+      z-index: 1;
+      transition: transform 0.5s ease;
+    }
+
+    .news-card:hover .news-card-img {
+      transform: scale(1.05);
+    }
+
+    .news-card-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      background: linear-gradient(180deg, rgba(4, 6, 11, 0.14) 0%, rgba(4, 6, 11, 0.58) 44%, rgba(4, 6, 11, 0.97) 100%);
+    }
+
+    .news-card-body {
+      position: relative;
+      z-index: 3;
+      display: flex;
+      flex-direction: column;
+      gap: 0.18em;
+    }
+
+    .news-card-title {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 1.06em;
+      line-height: 1.05;
+      color: #ffffff;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.98);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .news-card-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.35em;
+    }
+
+    .league-tag {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 0.86em;
+      letter-spacing: 0.04em;
+      color: var(--accent-cyan);
+      text-transform: uppercase;
+    }
+
+    .card-time {
+      font-size: 0.75em;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .headlines-feed-panel {
+      display: none;
+      background: var(--bg-panel);
+      padding: 0.85em 1em;
+      overflow-y: auto;
+      min-height: 0;
+      flex-direction: column;
+      gap: 0.65em;
+    }
+
+    .snn-main-column.mode-headlines .hero-card,
+    .snn-main-column.mode-headlines .secondary-grid {
+      display: none;
+    }
+
+    .snn-main-column.mode-headlines .headlines-feed-panel {
+      display: flex;
+    }
+
+    .feed-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--hairline-dark);
+      padding-bottom: 0.5em;
+    }
+
+    .feed-toolbar-title {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 1.3em;
+      color: #ffffff;
+    }
+
+    .feed-back-btn {
+      appearance: none;
+      border: 1px solid var(--hairline-dark);
+      background: var(--accent-crimson);
+      color: #ffffff;
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 0.94em;
+      padding: 0.34em 0.82em;
+      border-radius: 2px;
+      cursor: pointer;
+    }
+
+    .feed-list {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.58em;
+      overflow-y: auto;
+    }
+
+    .feed-item {
+      display: grid;
+      grid-template-columns: 6em 1fr;
+      gap: 0.65em;
+      background: var(--bg-panel-alt);
+      border: 1px solid var(--hairline-dark);
+      padding: 0.48em;
+      cursor: pointer;
+    }
+
+    .feed-item-thumb {
+      width: 100%;
+      height: 4.1em;
+      object-fit: cover;
+      background: #060911;
+    }
+
+    .feed-item-info {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-width: 0;
+    }
+
+    .feed-item-title {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 1em;
+      line-height: 1.1;
+      color: #ffffff;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    /* ==========================================================================
+       5. FULL-HEIGHT RIGHT SIDEBAR — DEPTH GRADIENTS + RED SELECTOR
+       ========================================================================== */
+    .snn-sidebar {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+      background: linear-gradient(180deg, #0b111e 0%, #070b13 55%, #05080f 100%);
+    }
+
+    .sidebar-panel {
+      background: linear-gradient(180deg, #0c1220 0%, #080c15 100%);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .panel-header {
+      background: linear-gradient(90deg, #121d36 0%, #0b111e 55%, #070b13 100%);
+      padding: 0.44em 0.78em;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--hairline-dark);
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    .panel-header::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+      background: var(--accent-crimson);
+      box-shadow: 0 0 10px var(--accent-crimson-glow);
+    }
+
+    .panel-title {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 1.24em;
+      letter-spacing: 0.04em;
+      color: #ffffff;
+      text-transform: uppercase;
+    }
+
+    .panel-mode-tabs {
+      display: flex;
+      gap: 0.28em;
+    }
+
+    .panel-mini-btn {
+      appearance: none;
+      border: 1px solid var(--hairline-dark);
+      background: #101726;
+      color: #e2e8f0;
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 0.82em;
+      padding: 0.2em 0.55em;
+      border-radius: 2px;
+      cursor: pointer;
+    }
+
+    .panel-mini-btn:hover {
+      background: var(--accent-crimson);
+      color: #ffffff;
+    }
+
+    .top-stories-list {
+      display: grid;
+      grid-template-rows: repeat(5, 1fr);
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .top-story-row {
+      display: grid;
+      grid-template-columns: 1.45em 1fr 5.2em;
+      align-items: center;
+      gap: 0.6em;
+      padding: 0.42em 0.75em;
+      border-bottom: 1px solid var(--hairline-dark);
+      border-left: 3px solid transparent;
+      cursor: pointer;
+      min-height: 0;
+      position: relative;
+      background:
+        radial-gradient(ellipse at 92% 50%, rgba(20, 36, 68, 0.35) 0%, transparent 65%),
+        linear-gradient(90deg, #0d1424 0%, #090e19 60%, #060911 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03), inset 0 -8px 14px rgba(0, 0, 0, 0.42);
+      transition: background 0.35s ease, border-color 0.35s ease;
+    }
+
+    .top-story-row:last-child {
+      border-bottom: none;
+    }
+
+    .top-story-row:hover {
+      background: linear-gradient(90deg, #141f36 0%, #0d1424 65%, #080c15 100%);
+    }
+
+    .top-story-row.is-now-playing {
+      border-left-color: var(--accent-crimson);
+      background:
+        radial-gradient(ellipse at 18% 50%, rgba(220, 20, 23, 0.42) 0%, rgba(120, 8, 12, 0.16) 52%, transparent 82%),
+        linear-gradient(90deg, rgba(165, 12, 16, 0.48) 0%, rgba(36, 12, 20, 0.68) 48%, #070b13 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 120, 125, 0.16), inset 0 -8px 16px rgba(0, 0, 0, 0.55);
+    }
+
+    .story-rank {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 1.42em;
+      color: var(--accent-gold);
+      text-align: center;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+    }
+
+    .story-text-box {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-width: 0;
+      gap: 0.22em;
+    }
+
+    .story-row-headline {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 1.12em;
+      line-height: 1.12;
+      color: #ffffff;
+      text-shadow: 0 1px 5px rgba(0, 0, 0, 0.9);
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .story-row-league {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 0.88em;
+      color: var(--accent-cyan);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .story-row-thumb {
+      width: 5.2em;
+      height: 3.35em;
+      object-fit: cover;
+      border-radius: 2px;
+      background: #0d1422;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.75);
+      flex-shrink: 0;
+    }
+
+    /* ==========================================================================
+       6. SAME-ROW FOOTER: MARQUEE ON LEFT + CORNER BLACK AD DIV ON RIGHT
+       ========================================================================== */
+    .snn-footer {
+      display: grid;
+      grid-template-columns: 1fr 18%;
+      align-items: stretch;
+      background: #04060a;
+      border-top: 1px solid var(--hairline-dark);
+      position: relative;
+      z-index: 25;
+      overflow: hidden;
+      contain: strict;
+    }
+
+    .marquee-lane {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: stretch;
+      min-width: 0;
+      overflow: hidden;
+      background: #04060a;
+    }
+
+    .breaking-badge {
+      background: linear-gradient(180deg, #e01518 0%, #9e0b0d 100%);
+      color: #ffffff;
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 1.24em;
+      letter-spacing: 0.04em;
+      padding: 0 1.4em 0 1em;
+      display: flex;
+      align-items: center;
+      clip-path: polygon(0 0, 100% 0, 92% 100%, 0% 100%);
+      box-shadow: 6px 0 22px rgba(220, 20, 23, 0.5);
+      white-space: nowrap;
+      z-index: 3;
+    }
+
+    .ticker-viewport {
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      padding-left: 0.45em;
+      transform: translate3d(0, 0, 0);
+      backface-visibility: hidden;
+    }
+
+    .ticker-track {
+      display: inline-flex;
+      align-items: center;
+      white-space: nowrap;
+      will-change: transform;
+      transform: translate3d(0, 0, 0);
+      backface-visibility: hidden;
+      animation: tickerMarquee var(--ticker-duration) linear infinite;
+    }
+
+    .marquee-lane:hover .ticker-track,
+    .marquee-lane:focus-within .ticker-track {
+      animation-play-state: paused;
+    }
+
+    @keyframes tickerMarquee {
+      0% { transform: translate3d(0, 0, 0); }
+      100% { transform: translate3d(-50%, 0, 0); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .ticker-track, .live-dot, .hero-bg-layer {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+
+    .ticker-item {
+      display: inline-flex;
+      align-items: center;
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 1.24em;
+      color: #f8fafc;
+    }
+
+    .ticker-divider {
+      display: inline-block;
+      width: 2.5px;
+      height: 1.05em;
+      background: var(--accent-crimson);
+      box-shadow: 0 0 8px var(--accent-crimson-glow);
+      margin: 0 1em;
+    }
+
+    .footer-chevrons {
+      display: flex;
+      align-items: center;
+      padding: 0 0.7em 0 0.45em;
+      color: var(--accent-crimson);
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 1.65em;
+      letter-spacing: -0.08em;
+      background: #04060a;
+      text-shadow: 0 0 12px var(--accent-crimson-glow);
+      z-index: 3;
+    }
+
+    /* Corner Black Advertising Div on Opposite Side of Marquee */
+    .corner-ad-box {
+      background: #000000;
+      border-left: 1px solid var(--hairline-dark);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.22em 0.5em;
+      overflow: hidden;
+      cursor: pointer;
+      position: relative;
+      z-index: 4;
+    }
+
+    .corner-ad-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    /* ==========================================================================
+       7. STORY READER MODAL
+       ========================================================================== */
+    .snn-modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(2, 4, 8, 0.92);
+      backdrop-filter: blur(8px);
+      z-index: 80;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 2em;
+    }
+
+    .snn-modal-backdrop.open {
+      display: flex;
+    }
+
+    .snn-modal-card {
+      width: 82%;
+      max-height: 88%;
+      background: var(--bg-panel);
+      border: 1px solid var(--hairline-dark);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.98);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      background: linear-gradient(90deg, #0d1526 0%, #070b14 100%);
+      padding: 0.6em 1.1em;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--hairline-dark);
+    }
+
+    .modal-badge {
+      background: var(--accent-crimson);
+      color: #ffffff;
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 0.92em;
+      padding: 0.22em 0.65em;
+      border-radius: 2px;
+      text-transform: uppercase;
+    }
+
+    .modal-close-btn {
+      appearance: none;
+      border: 1px solid var(--hairline-dark);
+      background: #141c2e;
+      color: #ffffff;
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 0.92em;
+      padding: 0.3em 0.8em;
+      border-radius: 2px;
+      cursor: pointer;
+    }
+
+    .modal-body {
+      padding: 1.2em 1.35em;
+      overflow-y: auto;
+      display: grid;
+      grid-template-columns: 44% 1fr;
+      gap: 1.2em;
+    }
+
+    .modal-hero-img {
+      width: 100%;
+      height: 14em;
+      object-fit: cover;
+      border: 1px solid var(--hairline-dark);
+    }
+
+    .modal-text-col {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65em;
+    }
+
+    .modal-headline {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 1.8em;
+      line-height: 1.06;
+      color: #ffffff;
+    }
+
+    .modal-meta {
+      font-size: 0.88em;
+      color: var(--accent-cyan);
+      font-weight: 800;
+    }
+
+    .modal-summary {
+      font-size: 1.04em;
+      line-height: 1.48;
+      color: #e2e8f0;
+    }
+
+    .modal-footer-bar {
+      padding: 0.58em 1.35em;
+      background: #05070c;
+      border-top: 1px solid var(--hairline-dark);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.82em;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <div class="viewport-stage">
+    <div class="snn-broadcast-frame" id="snnApp" role="application" aria-label="Sports News Network Broadcast">
+
+      <!-- HEADER BAR -->
+      <header class="snn-header">
+        <div class="snn-brand" id="brandHomeBtn" tabindex="0" data-focusable="true" role="button" aria-label="SNN Home">
+          <span class="snn-logo-letters">SNN</span>
+          <div class="snn-logo-slashes" aria-hidden="true">
+            <span></span><span></span><span></span>
+          </div>
+          <div class="snn-brand-subtitle">
+            <span>SPORTS NEWS</span>
+            <span>NETWORK</span>
+          </div>
+        </div>
+
+        <nav class="snn-nav" aria-label="Sports Leagues">
+          <button class="nav-tab active" data-category="NFL" tabindex="0" data-focusable="true">NFL</button>
+          <button class="nav-tab" data-category="NBA" tabindex="0" data-focusable="true">NBA</button>
+          <button class="nav-tab" data-category="MLB" tabindex="0" data-focusable="true">MLB</button>
+          <button class="nav-tab" data-category="NHL" tabindex="0" data-focusable="true">NHL</button>
+          <button class="nav-tab" data-category="NCAA" tabindex="0" data-focusable="true">NCAA</button>
+          <button class="nav-tab" id="moreSportsBtn" data-category="MORE" tabindex="0" data-focusable="true" aria-expanded="false">
+            MORE <span>▾</span>
+          </button>
+        </nav>
+
+        <div class="more-dropdown" id="moreDropdown" role="menu">
+          <button class="dropdown-item" data-category="ALL" tabindex="0" data-focusable="true">ALL SPORTS</button>
+          <button class="dropdown-item" data-category="WNBA" tabindex="0" data-focusable="true">WNBA</button>
+          <button class="dropdown-item" data-category="SOCCER" tabindex="0" data-focusable="true">SOCCER</button>
+          <button class="dropdown-item" data-category="MMA" tabindex="0" data-focusable="true">MMA / BOXING</button>
+          <button class="dropdown-item" data-category="TENNIS" tabindex="0" data-focusable="true">TENNIS</button>
+          <button class="dropdown-item" data-category="GOLF" tabindex="0" data-focusable="true">GOLF</button>
+          <button class="dropdown-item" data-category="MOTORSPORTS" tabindex="0" data-focusable="true">MOTORSPORTS</button>
+          <button class="dropdown-item" id="toggleHeadlinesModeBtn" tabindex="0" data-focusable="true">HEADLINES FEED</button>
+        </div>
+
+        <div class="snn-status-bar">
+          <button class="live-pill" id="liveStatusPill" tabindex="0" data-focusable="true" title="Network Stream Status">
+            <span class="live-dot"></span>
+            <span id="liveStatusText">LIVE</span>
+          </button>
+          <time class="local-clock" id="localClockDisplay">2:01 PM ET</time>
+        </div>
+      </header>
+
+      <!-- MAIN BODY: LEFT CONTENT + FULL-HEIGHT RIGHT SIDEBAR -->
+      <main class="snn-body">
+        <section class="snn-main-column" id="mainColumn" aria-label="Main Broadcast Coverage">
+          <article class="hero-card" id="heroCard" tabindex="0" data-focusable="true">
+            <img class="hero-bg-layer is-visible" id="heroImageA" alt="Featured sports headline visual" />
+            <img class="hero-bg-layer" id="heroImageB" alt="Next featured sports headline visual" />
+            <div class="hero-vignette"></div>
+            <div class="hero-network-glow"></div>
+
+            <div class="hero-content" id="heroContentBox">
+              <div class="hero-meta-row">
+                <span class="hero-category-badge" id="heroCategoryBadge">NFL HEADLINES</span>
+                <span class="hero-timestamp" id="heroTimestamp">DECEMBER 2026</span>
+              </div>
+              <h1 class="hero-headline" id="heroHeadline">Loading Broadcast Headlines...</h1>
+              <p class="hero-summary" id="heroSummary">Synchronizing sports desk coverage across leagues.</p>
+            </div>
+
+            <div class="hero-baseline-bar">
+              <div class="hero-pagination" id="heroPagination" role="tablist" aria-label="Broadcast Slides"></div>
+              <span class="hero-slide-counter" id="heroSlideCounter">01 / 25</span>
+            </div>
+          </article>
+
+          <div class="secondary-grid" id="secondaryGrid" aria-label="Featured League Cards"></div>
+
+          <div class="headlines-feed-panel" id="headlinesFeedPanel" aria-label="All Headlines Feed">
+            <div class="feed-toolbar">
+              <span class="feed-toolbar-title" id="feedToolbarTitle">NETWORK HEADLINES FEED</span>
+              <button class="feed-back-btn" id="exitHeadlinesModeBtn" tabindex="0" data-focusable="true">
+                ← BACK TO BROADCAST
+              </button>
+            </div>
+            <div class="feed-list" id="feedListContainer"></div>
+          </div>
+        </section>
+
+        <!-- FULL-HEIGHT RIGHT SIDEBAR: TOP STORIES ONLY -->
+        <aside class="snn-sidebar" aria-label="Sidebar Top Stories">
+          <section class="sidebar-panel" aria-label="Top Stories">
+            <div class="panel-header">
+              <h2 class="panel-title">TOP STORIES</h2>
+              <div class="panel-mode-tabs">
+                <button class="panel-mini-btn" id="openHeadlinesBtn" tabindex="0" data-focusable="true">FEED</button>
+              </div>
+            </div>
+            <div class="top-stories-list" id="topStoriesList"></div>
+          </section>
+        </aside>
+      </main>
+
+      <!-- SINGLE-ROW FOOTER: MARQUEE + CORNER BLACK AD DIV -->
+      <footer class="snn-footer" aria-label="Sports News Marquee and Sponsor Slot">
+        <div class="marquee-lane">
+          <div class="breaking-badge">SPORTS NEWS</div>
+          <div class="ticker-viewport">
+            <div class="ticker-track" id="tickerTrack"></div>
+          </div>
+          <div class="footer-chevrons" aria-hidden="true">»</div>
+        </div>
+
+        <div class="corner-ad-box" id="cornerAdBox" tabindex="0" data-focusable="true" role="button" aria-label="Sponsor Ad Image">
+          <img
+            class="corner-ad-img"
+            id="cornerAdImage"
+            alt="Sponsor Advertisement"
+            src="data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 90'%3E%3Crect width='360' height='90' fill='%23000000'/%3E%3Crect x='2' y='2' width='356' height='86' rx='3' fill='none' stroke='%23262e40' stroke-width='2' stroke-dasharray='6 4'/%3E%3Ctext x='180' y='39' text-anchor='middle' fill='%2394a3b8' font-family='Arial Narrow, sans-serif' font-weight='900' font-size='22' letter-spacing='2'%3ESPONSOR AD%3C/text%3E%3Ctext x='180' y='64' text-anchor='middle' fill='%2364748b' font-family='Arial Narrow, sans-serif' font-weight='800' font-size='15' letter-spacing='1'%3EIMAGE PLACEHOLDER%3C/text%3E%3C/svg%3E"
+          />
+        </div>
+      </footer>
+
+      <!-- STORY READER MODAL -->
+      <div class="snn-modal-backdrop" id="storyModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="modalHeadline">
+        <div class="snn-modal-card">
+          <div class="modal-header">
+            <span class="modal-badge" id="modalBadge">NFL HEADLINES</span>
+            <button class="modal-close-btn" id="modalCloseBtn" tabindex="0" data-focusable="true">CLOSE [ESC]</button>
+          </div>
+          <div class="modal-body">
+            <img class="modal-hero-img" id="modalImage" alt="Story photograph" />
+            <div class="modal-text-col">
+              <h2 class="modal-headline" id="modalHeadline"></h2>
+              <div class="modal-meta" id="modalMeta"></div>
+              <p class="modal-summary" id="modalSummary"></p>
+            </div>
+          </div>
+          <div class="modal-footer-bar">
+            <span id="modalSourceInfo">SOURCE: SNN SPORTS DESK</span>
+            <span id="modalSyncStatus">STATUS: READY</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       VANILLA ES6+ MODULAR APPLICATION ENGINE (ZERO IMPORTS, ZERO BLOCKING)
+       ======================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      var CATEGORY_CYCLE = ['NFL', 'NBA', 'MLB', 'NHL', 'NCAA', 'WNBA', 'SOCCER', 'MMA', 'TENNIS', 'GOLF', 'MOTORSPORTS'];
+
+      var SNN_CONFIG = {
+        dbName: 'SNN_Broadcast_V7',
+        dbVersion: 1,
+        localStorageKey: 'SNN_BROADCAST_CACHE_V7',
+        fetchTimeoutMs: 5500,
+        maxHeroSlides: 25,
+        heroRotationMs: 7000,
+        newsRefreshMs: 900000, // 15-minute polling interval across all sources
+        clockRefreshMs: 15000,
+        autoAdvanceCategoryOnCycleEnd: true,
+        endpoints: {
+          NFL: {
+            news: [
+              'https://site.api.espn.com/apis/site/v2/sports/football/nfl/news?limit=25',
+              'https://site.web.api.espn.com/apis/common/v3/sports/football/nfl/news?limit=25'
+            ]
+          },
+          NBA: {
+            news: [
+              'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/news?limit=25',
+              'https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba/news?limit=25'
+            ]
+          },
+          MLB: {
+            news: [
+              'https://site.api.espn.com/apis/site/v2/sports/baseball/mlb/news?limit=25',
+              'https://site.web.api.espn.com/apis/common/v3/sports/baseball/mlb/news?limit=25'
+            ]
+          },
+          NHL: {
+            news: [
+              'https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/news?limit=25',
+              'https://site.web.api.espn.com/apis/common/v3/sports/hockey/nhl/news?limit=25'
+            ]
+          },
+          NCAA: {
+            news: [
+              'https://site.api.espn.com/apis/site/v2/sports/football/college-football/news?limit=25',
+              'https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/news?limit=20'
+            ]
+          },
+          WNBA: {
+            news: [
+              'https://site.api.espn.com/apis/site/v2/sports/basketball/wnba/news?limit=20',
+              'https://site.web.api.espn.com/apis/common/v3/sports/basketball/wnba/news?limit=20'
+            ]
+          },
+          SOCCER: {
+            news: [
+              'https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/news?limit=20',
+              'https://site.api.espn.com/apis/site/v2/sports/soccer/usa.1/news?limit=15'
+            ]
+          },
+          MMA: {
+            news: [
+              'https://site.api.espn.com/apis/site/v2/sports/mma/ufc/news?limit=20',
+              'https://site.api.espn.com/apis/site/v2/sports/boxing/news?limit=15'
+            ]
+          },
+          TENNIS: {
+            news: [
+              'https://site.api.espn.com/apis/site/v2/sports/tennis/atp/news?limit=20',
+              'https://site.api.espn.com/apis/site/v2/sports/tennis/wta/news?limit=20'
+            ]
+          },
+          GOLF: {
+            news: [
+              'https://site.api.espn.com/apis/site/v2/sports/golf/pga/news?limit=20',
+              'https://site.api.espn.com/apis/site/v2/sports/golf/lpga/news?limit=15'
+            ]
+          },
+          MOTORSPORTS: {
+            news: [
+              'https://site.api.espn.com/apis/site/v2/sports/racing/f1/news?limit=20',
+              'https://site.api.espn.com/apis/site/v2/sports/racing/irl/news?limit=15'
+            ]
+          }
+        }
+      };
+
+      /* --------------------------------------------------------------------
+         1. SVG BROADCAST ARTWORK GENERATOR
+         -------------------------------------------------------------------- */
+      function buildBroadcastArtwork(category, title, accentA, accentB) {
+        var c1 = accentA || '#0f2966';
+        var c2 = accentB || '#050811';
+        var safeCat = String(category || 'SNN').replace(/[<>&"]/g, '');
+        var safeTitle = String(title || '').replace(/[<>&"]/g, '').slice(0, 46);
+        var svg =
+          '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540">' +
+          '<defs>' +
+          '<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">' +
+          '<stop offset="0%" stop-color="' + c1 + '"/>' +
+          '<stop offset="55%" stop-color="#09101f"/>' +
+          '<stop offset="100%" stop-color="' + c2 + '"/>' +
+          '</linearGradient>' +
+          '<radialGradient id="spot" cx="72%" cy="32%" r="45%">' +
+          '<stop offset="0%" stop-color="rgba(56,189,248,0.22)"/>' +
+          '<stop offset="100%" stop-color="rgba(0,0,0,0)"/>' +
+          '</radialGradient>' +
+          '</defs>' +
+          '<rect width="960" height="540" fill="url(#bg)"/>' +
+          '<rect width="960" height="540" fill="url(#spot)"/>' +
+          '<polygon points="620,0 960,0 960,540 420,540" fill="rgba(220,20,23,0.09)"/>' +
+          '<line x1="0" y1="455" x2="960" y2="455" stroke="rgba(255,255,255,0.08)" stroke-width="2"/>' +
+          '<text x="52" y="102" fill="rgba(255,255,255,0.14)" font-family="Arial Narrow, sans-serif" font-style="italic" font-weight="900" font-size="78">SNN // ' + safeCat + '</text>' +
+          '<text x="52" y="425" fill="rgba(255,255,255,0.22)" font-family="Arial Narrow, sans-serif" font-weight="800" font-size="30">' + safeTitle + '</text>' +
+          '</svg>';
+        return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+      }
+
+      /* --------------------------------------------------------------------
+         2. IMMEDIATE MULTI-SPORT SEED STORIES (ZERO PLACEHOLDER TEXT)
+         -------------------------------------------------------------------- */
+      function createInitialBroadcastSeed() {
+        var raw = [
+          { id: 'nfl-1', category: 'NFL', title: 'Lions Rally Past Packers in Fourth-Quarter NFC North Clash', summary: 'Jared Goff leads a late touchdown march to keep Detroit atop the NFC standings.', relativeTime: '12m AGO', source: 'SNN NFL Desk', accent: '#0f388a' },
+          { id: 'nfl-2', category: 'NFL', title: 'Bills Defense Forces Three Turnovers in Snow-Swept AFC Victory', summary: 'Buffalo capitalizes on short fields and disciplined coverage in wintry conditions.', relativeTime: '28m AGO', source: 'SNN NFL Desk', accent: '#0f388a' },
+          { id: 'nfl-3', category: 'NFL', title: 'Ravens Ground Attack Controls Clock in AFC North Road Test', summary: 'Baltimore pairs physical interior blocking with timely play-action strikes.', relativeTime: '41m AGO', source: 'SNN NFL Desk', accent: '#2b1866' },
+          { id: 'nfl-4', category: 'NFL', title: 'Chiefs Secondary Steps Up in Crucial Fourth-Quarter Stand', summary: 'Kansas City closes out a tight divisional battle with back-to-back stops.', relativeTime: '56m AGO', source: 'SNN NFL Desk', accent: '#751218' },
+          { id: 'nfl-5', category: 'NFL', title: 'Eagles Offensive Line Paves Way for Dominant Second Half', summary: 'Philadelphia controls possession and finishes drives inside the red zone.', relativeTime: '1h AGO', source: 'SNN NFL Desk', accent: '#0d473b' },
+
+          { id: 'nba-1', category: 'NBA', title: 'Celtics Lock Down Perimeter in Statement Road Win Over Bucks', summary: 'Boston limits Milwaukee shooting and closes strong down the stretch in the East.', relativeTime: '18m AGO', source: 'SNN NBA Desk', accent: '#0e4d2c' },
+          { id: 'nba-2', category: 'NBA', title: 'Thunder Young Core Fuels Fast-Break Run Across Western Conference', summary: 'Oklahoma City sets the pace with transition scoring and active passing lanes.', relativeTime: '33m AGO', source: 'SNN NBA Desk', accent: '#12497a' },
+          { id: 'nba-3', category: 'NBA', title: 'Nuggets Execute Half-Court Offense to Edge Timberwolves', summary: 'Denver leans on high-post playmaking and late-game free throws to secure the win.', relativeTime: '49m AGO', source: 'SNN NBA Desk', accent: '#16396e' },
+          { id: 'nba-4', category: 'NBA', title: 'Mavericks Backcourt Sparks 22-4 Run in Second Half', summary: 'Dallas stretches the floor with deep shooting and crisp ball movement.', relativeTime: '1h AGO', source: 'SNN NBA Desk', accent: '#0f3573' },
+          { id: 'nba-5', category: 'NBA', title: 'Knicks Crash Offensive Glass to Secure Home Victory', summary: 'Second-chance points swing momentum in a physical Eastern Conference contest.', relativeTime: '2h AGO', source: 'SNN NBA Desk', accent: '#12387a' },
+
+          { id: 'mlb-1', category: 'MLB', title: 'Dodgers Complete Winter Rotation Additions Ahead of Spring Camp', summary: 'Los Angeles bolsters its starting staff with veteran arms for the upcoming season.', relativeTime: '22m AGO', source: 'SNN MLB Desk', accent: '#0e2d6e' },
+          { id: 'mlb-2', category: 'MLB', title: 'Yankees Front Office Evaluates Bullpen Depth and Infield Options', summary: 'New York reviews high-leverage relievers and versatile utility bats.', relativeTime: '44m AGO', source: 'SNN MLB Desk', accent: '#0b224a' },
+          { id: 'mlb-3', category: 'MLB', title: 'Mets Roster Moves Focus on Pitching Consistency and Defense', summary: 'Queens club maps out rotation stability and run-prevention upgrades.', relativeTime: '1h AGO', source: 'SNN MLB Desk', accent: '#123b7a' },
+          { id: 'mlb-4', category: 'MLB', title: 'Top Farm System Prospects Headline Winter Arizona Fall League Wrap', summary: 'Young hitters and arms gain valuable reps against high-level competition.', relativeTime: '2h AGO', source: 'SNN MLB Desk', accent: '#0e3c5e' },
+
+          { id: 'nhl-1', category: 'NHL', title: 'Avalanche Surge Past Golden Knights in High-Tempo Western Showdown', summary: 'Colorado scores three unanswered third-period goals to claim division points.', relativeTime: '15m AGO', source: 'SNN NHL Desk', accent: '#5a1228' },
+          { id: 'nhl-2', category: 'NHL', title: 'Rangers Goaltending Tandem Anchors Strong Metropolitan Homestand', summary: 'New York steadies its defensive zone coverage behind sharp crease play.', relativeTime: '37m AGO', source: 'SNN NHL Desk', accent: '#0e3378' },
+          { id: 'nhl-3', category: 'NHL', title: 'Stars Special Teams Convert Twice on Power Play in Road Win', summary: 'Dallas capitalizes on slot redirections to pull away in the second period.', relativeTime: '1h AGO', source: 'SNN NHL Desk', accent: '#0d4d32' },
+          { id: 'nhl-4', category: 'NHL', title: 'Oilers Top Line Combines for Five Points in Fast-Paced Win', summary: 'Edmonton generates high-danger chances off the rush throughout all three periods.', relativeTime: '2h AGO', source: 'SNN NHL Desk', accent: '#17386e' },
+
+          { id: 'ncaa-1', category: 'NCAA', title: 'Oregon and Ohio State Headline Championship Weekend Rankings', summary: 'Top-seeded contenders prepare for conference title matchups with playoff berths on the line.', relativeTime: '19m AGO', source: 'SNN NCAA Desk', accent: '#12396b' },
+          { id: 'ncaa-2', category: 'NCAA', title: 'Top-25 College Hoops Slate Delivers Overtime Thrillers', summary: 'Non-conference matchups test depth and late-clock execution across major conferences.', relativeTime: '51m AGO', source: 'SNN NCAA Desk', accent: '#153466' },
+          { id: 'ncaa-3', category: 'NCAA', title: 'Conference Title Game Matchups Set Across Power Four', summary: 'Championship weekend features contrasting offensive styles and stingy fronts.', relativeTime: '2h AGO', source: 'SNN NCAA Desk', accent: '#123261' },
+
+          { id: 'wnba-1', category: 'WNBA', title: 'WNBA Offseason Free Agency Buzz Builds Ahead of Training Camp', summary: 'Front offices evaluate roster extensions and draft capital for next season.', relativeTime: '31m AGO', source: 'SNN WNBA Desk', accent: '#7a250c' },
+          { id: 'soccer-1', category: 'SOCCER', title: 'Premier League Title Race Tightens After Derby Draw in North London', summary: 'Key points dropped at the top of the table keep the winter fixture list wide open.', relativeTime: '26m AGO', source: 'SNN Soccer Desk', accent: '#6b1224' },
+          { id: 'mma-1', category: 'MMA', title: 'Championship Main Event Card Finalized for Year-End Octagon Finale', summary: 'Title challengers complete media workouts ahead of December bouts.', relativeTime: '54m AGO', source: 'SNN Combat Desk', accent: '#5c1118' },
+          { id: 'tennis-1', category: 'TENNIS', title: 'ATP & WTA Offseason Training Underway Ahead of Australian Swing', summary: 'Tour contenders fine-tune return games and conditioning for January.', relativeTime: '1h AGO', source: 'SNN Tennis Desk', accent: '#124a5e' },
+          { id: 'golf-1', category: 'GOLF', title: 'PGA Tour Fall Wrap Highlights Rising Contenders on Leaderboards', summary: 'Consistent iron play and putting strokes define top finishes.', relativeTime: '2h AGO', source: 'SNN Golf Desk', accent: '#11472c' },
+          { id: 'auto-1', category: 'MOTORSPORTS', title: 'Formula 1 Teams Shift Focus to Winter Car Development & Sim Runs', summary: 'Engineering crews prepare aerodynamic updates and chassis testing schedules.', relativeTime: '3h AGO', source: 'SNN Racing Desk', accent: '#6e1118' }
+        ];
+
+        return raw.map(function (st) {
+          return {
+            id: st.id,
+            title: st.title,
+            summary: st.summary,
+            category: st.category,
+            image: buildBroadcastArtwork(st.category, st.title, st.accent, '#050811'),
+            source: st.source,
+            relativeTime: st.relativeTime,
+            isLiveFeed: false
+          };
+        });
+      }
+
+      /* --------------------------------------------------------------------
+         3. RESILIENT STORAGE (INDEXEDDB + LOCALSTORAGE + IN-MEMORY)
+         -------------------------------------------------------------------- */
+      var StorageLayer = (function () {
+        var db = null;
+        var memoryStore = { stories: null, updatedAt: null };
+
+        function saveSnapshot(payload) {
+          memoryStore = {
+            stories: payload.stories || memoryStore.stories,
+            updatedAt: payload.updatedAt || new Date().toISOString()
+          };
+
+          try {
+            if (window.localStorage) {
+              window.localStorage.setItem(SNN_CONFIG.localStorageKey, JSON.stringify(memoryStore));
+            }
+          } catch (e) {}
+
+          if (db) {
+            try {
+              var tx = db.transaction('snapshots', 'readwrite');
+              tx.objectStore('snapshots').put({ id: 'latest', data: memoryStore });
+            } catch (e) {}
+          }
+        }
+
+        function loadSnapshot(callback) {
+          var loaded = false;
+
+          try {
+            if (window.localStorage) {
+              var raw = window.localStorage.getItem(SNN_CONFIG.localStorageKey);
+              if (raw) {
+                var parsed = JSON.parse(raw);
+                if (parsed && Array.isArray(parsed.stories) && parsed.stories.length > 0) {
+                  memoryStore = parsed;
+                  loaded = true;
+                }
+              }
+            }
+          } catch (e) {}
+
+          if (!window.indexedDB) {
+            callback(loaded ? memoryStore : null);
+            return;
+          }
+
+          try {
+            var req = window.indexedDB.open(SNN_CONFIG.dbName, SNN_CONFIG.dbVersion);
+            req.onupgradeneeded = function (ev) {
+              var upgradeDb = ev.target.result;
+              if (!upgradeDb.objectStoreNames.contains('snapshots')) {
+                upgradeDb.createObjectStore('snapshots', { keyPath: 'id' });
+              }
+            };
+            req.onsuccess = function (ev) {
+              db = ev.target.result;
+              try {
+                var tx = db.transaction('snapshots', 'readonly');
+                var getReq = tx.objectStore('snapshots').get('latest');
+                getReq.onsuccess = function () {
+                  if (getReq.result && getReq.result.data && Array.isArray(getReq.result.data.stories)) {
+                    memoryStore = getReq.result.data;
+                    callback(memoryStore);
+                  } else {
+                    callback(loaded ? memoryStore : null);
+                  }
+                };
+                getReq.onerror = function () {
+                  callback(loaded ? memoryStore : null);
+                };
+              } catch (e) {
+                callback(loaded ? memoryStore : null);
+              }
+            };
+            req.onerror = function () {
+              callback(loaded ? memoryStore : null);
+            };
+          } catch (e) {
+            callback(loaded ? memoryStore : null);
+          }
+        }
+
+        return { saveSnapshot: saveSnapshot, loadSnapshot: loadSnapshot };
+      })();
+
+      /* --------------------------------------------------------------------
+         4. APPLICATION STATE
+         -------------------------------------------------------------------- */
+      var AppState = {
+        activeCategory: 'NFL',
+        displayMode: 'NETWORK', // 'NETWORK' | 'HEADLINES'
+        heroIndex: 0,
+        heroLayer: 'A',
+        heroPaused: false,
+        sidebarPaused: false,
+        modalOpen: false,
+        liveApiConnected: false,
+        lastSyncTime: null,
+        wakeLockSupported: ('wakeLock' in navigator && typeof navigator.wakeLock.request === 'function'),
+        wakeLockActive: false,
+        stories: createInitialBroadcastSeed()
+      };
+
+      /* --------------------------------------------------------------------
+         5. SILENT BACKGROUND SCREEN WAKE LOCK (ALWAYS ON FOR TV DISPLAY)
+         -------------------------------------------------------------------- */
+      var WakeLockManager = (function () {
+        var sentinel = null;
+        var acquiring = false;
+
+        function handleSentinelRelease() {
+          sentinel = null;
+          AppState.wakeLockActive = false;
+          if (document.visibilityState === 'visible') {
+            requestWakeLock();
+          }
+        }
+
+        function requestWakeLock() {
+          if (!AppState.wakeLockSupported) {
+            return Promise.resolve(false);
+          }
+          if (sentinel && !sentinel.released) {
+            AppState.wakeLockActive = true;
+            return Promise.resolve(true);
+          }
+          if (acquiring || document.visibilityState !== 'visible') {
+            return Promise.resolve(false);
+          }
+
+          acquiring = true;
+          try {
+            return navigator.wakeLock.request('screen').then(function (lock) {
+              acquiring = false;
+              sentinel = lock;
+              AppState.wakeLockActive = true;
+              if (sentinel && typeof sentinel.addEventListener === 'function') {
+                sentinel.addEventListener('release', handleSentinelRelease);
+              }
+              return true;
+            }).catch(function () {
+              acquiring = false;
+              sentinel = null;
+              AppState.wakeLockActive = false;
+              return false;
+            });
+          } catch (e) {
+            acquiring = false;
+            sentinel = null;
+            AppState.wakeLockActive = false;
+            return Promise.resolve(false);
+          }
+        }
+
+        function init() {
+          requestWakeLock();
+          document.addEventListener('visibilitychange', function () {
+            if (document.visibilityState === 'visible') {
+              requestWakeLock();
+            } else {
+              AppState.wakeLockActive = false;
+            }
+          });
+
+          var retryOnGesture = function () {
+            if (!AppState.wakeLockActive && document.visibilityState === 'visible') {
+              requestWakeLock();
+            }
+          };
+          document.addEventListener('pointerdown', retryOnGesture, { passive: true });
+          document.addEventListener('keydown', retryOnGesture, { passive: true });
+        }
+
+        return { init: init, requestWakeLock: requestWakeLock };
+      })();
+
+      /* --------------------------------------------------------------------
+         6. MULTI-SPORT ESPN DATA ENGINE (ALL CATEGORIES, FALLBACK ENDPOINTS)
+         -------------------------------------------------------------------- */
+      var LiveFeedEngine = (function () {
+        var isPollingInFlight = false;
+
+        function relTime(iso) {
+          if (!iso) return 'LIVE WIRE';
+          var t = Date.parse(iso);
+          if (isNaN(t)) return 'LIVE WIRE';
+          var mins = Math.max(1, Math.floor((Date.now() - t) / 60000));
+          if (mins < 60) return mins + 'm AGO';
+          var hrs = Math.floor(mins / 60);
+          if (hrs < 24) return hrs + 'h AGO';
+          return Math.floor(hrs / 24) + 'd AGO';
+        }
+
+        function safeFetchJson(url) {
+          return new Promise(function (resolve) {
+            if (typeof window.fetch !== 'function') {
+              resolve(null);
+              return;
+            }
+            var controller = typeof window.AbortController === 'function' ? new AbortController() : null;
+            var timer = setTimeout(function () {
+              if (controller) {
+                try { controller.abort(); } catch (e) {}
+              }
+              resolve(null);
+            }, SNN_CONFIG.fetchTimeoutMs);
+
+            var opts = controller ? { signal: controller.signal } : {};
+            window.fetch(url, opts)
+              .then(function (res) {
+                clearTimeout(timer);
+                if (!res || !res.ok) return null;
+                return res.json().catch(function () { return null; });
+              })
+              .then(function (data) {
+                clearTimeout(timer);
+                resolve(data || null);
+              })
+              .catch(function () {
+                clearTimeout(timer);
+                resolve(null);
+              });
+          });
+        }
+
+        function fetchCategoryWithFallbacks(urls, cat) {
+          var idx = 0;
+          function next() {
+            if (idx >= urls.length) {
+              return Promise.resolve([]);
+            }
+            var url = urls[idx++];
+            return safeFetchJson(url).then(function (json) {
+              var parsed = parseNews(json, cat);
+              if (parsed.length > 0) {
+                return parsed;
+              }
+              return next();
+            });
+          }
+          return next();
+        }
+
+        function parseNews(json, cat) {
+          if (!json || !Array.isArray(json.articles)) return [];
+          var out = [];
+          for (var i = 0; i < json.articles.length; i++) {
+            var a = json.articles[i];
+            var title = a && (a.headline || a.title) ? String(a.headline || a.title).trim() : '';
+            if (!title) continue;
+            var imgUrl = '';
+            if (Array.isArray(a.images) && a.images.length > 0) {
+              var chosen = a.images.find(function (im) { return im && im.url && im.width >= 500; }) || a.images[0];
+              if (chosen && chosen.url) imgUrl = chosen.url;
+            }
+            if (!imgUrl) {
+              imgUrl = buildBroadcastArtwork(cat, title, '#102b66', '#050811');
+            }
+            out.push({
+              id: cat + '-' + (a.dataSourceIdentifier || i) + '-' + i,
+              title: title,
+              summary: (a.description || a.story || 'Full coverage from the Sports News Network wire.').trim(),
+              category: cat,
+              image: imgUrl,
+              source: 'ESPN Live Feed',
+              relativeTime: relTime(a.published || a.lastModified),
+              isLiveFeed: true
+            });
+          }
+          return out;
+        }
+
+        function refreshAll(onUpdated) {
+          if (isPollingInFlight) {
+            if (typeof onUpdated === 'function') onUpdated();
+            return;
+          }
+          isPollingInFlight = true;
+
+          var tasks = CATEGORY_CYCLE.map(function (lg) {
+            var ep = SNN_CONFIG.endpoints[lg];
+            var urls = ep && Array.isArray(ep.news) ? ep.news : [];
+            return fetchCategoryWithFallbacks(urls, lg).then(function (items) {
+              return { lg: lg, items: items };
+            });
+          });
+
+          Promise.all(tasks).then(function (results) {
+            isPollingInFlight = false;
+            var collected = [];
+            var seenTitles = {};
+            var gotAnyLive = false;
+
+            results.forEach(function (r) {
+              if (r && Array.isArray(r.items) && r.items.length > 0) {
+                gotAnyLive = true;
+                r.items.forEach(function (item) {
+                  var key = item.title.toLowerCase();
+                  if (!seenTitles[key]) {
+                    seenTitles[key] = true;
+                    collected.push(item);
+                  }
+                });
+              }
+            });
+
+            if (gotAnyLive && collected.length > 0) {
+              AppState.liveApiConnected = true;
+              AppState.lastSyncTime = new Date().toISOString();
+
+              AppState.stories.forEach(function (oldSt) {
+                var key = oldSt.title.toLowerCase();
+                if (!seenTitles[key]) {
+                  seenTitles[key] = true;
+                  collected.push(oldSt);
+                }
+              });
+
+              AppState.stories = collected;
+              StorageLayer.saveSnapshot({
+                stories: AppState.stories,
+                updatedAt: AppState.lastSyncTime
+              });
+            }
+
+            if (typeof onUpdated === 'function') {
+              onUpdated();
+            }
+          }).catch(function () {
+            isPollingInFlight = false;
+            if (typeof onUpdated === 'function') {
+              onUpdated();
+            }
+          });
+        }
+
+        return { refreshAll: refreshAll };
+      })();
+
+      /* --------------------------------------------------------------------
+         7. UI RENDERER
+         -------------------------------------------------------------------- */
+      var UIRenderer = (function () {
+        var tickerInitialized = false;
+        var heroTextTimer = null;
+
+        var els = {
+          mainColumn: document.getElementById('mainColumn'),
+          heroImageA: document.getElementById('heroImageA'),
+          heroImageB: document.getElementById('heroImageB'),
+          heroContentBox: document.getElementById('heroContentBox'),
+          heroCategoryBadge: document.getElementById('heroCategoryBadge'),
+          heroTimestamp: document.getElementById('heroTimestamp'),
+          heroHeadline: document.getElementById('heroHeadline'),
+          heroSummary: document.getElementById('heroSummary'),
+          heroPagination: document.getElementById('heroPagination'),
+          heroSlideCounter: document.getElementById('heroSlideCounter'),
+          secondaryGrid: document.getElementById('secondaryGrid'),
+          topStoriesList: document.getElementById('topStoriesList'),
+          tickerTrack: document.getElementById('tickerTrack'),
+          localClockDisplay: document.getElementById('localClockDisplay'),
+          liveStatusPill: document.getElementById('liveStatusPill'),
+          liveStatusText: document.getElementById('liveStatusText'),
+          feedListContainer: document.getElementById('feedListContainer'),
+          feedToolbarTitle: document.getElementById('feedToolbarTitle'),
+          modalBackdrop: document.getElementById('storyModalBackdrop'),
+          modalBadge: document.getElementById('modalBadge'),
+          modalImage: document.getElementById('modalImage'),
+          modalHeadline: document.getElementById('modalHeadline'),
+          modalMeta: document.getElementById('modalMeta'),
+          modalSummary: document.getElementById('modalSummary'),
+          modalSourceInfo: document.getElementById('modalSourceInfo'),
+          modalSyncStatus: document.getElementById('modalSyncStatus')
+        };
+
+        function getStoriesForView() {
+          if (AppState.activeCategory === 'ALL') {
+            return AppState.stories.slice(0, SNN_CONFIG.maxHeroSlides);
+          }
+          var filtered = AppState.stories.filter(function (s) {
+            return s.category === AppState.activeCategory;
+          });
+          var combined = filtered.slice();
+          for (var i = 0; i < AppState.stories.length && combined.length < SNN_CONFIG.maxHeroSlides; i++) {
+            if (!combined.some(function (x) { return x.id === AppState.stories[i].id; })) {
+              combined.push(AppState.stories[i]);
+            }
+          }
+          return combined.slice(0, SNN_CONFIG.maxHeroSlides);
+        }
+
+        function applyHeroText(story, totalCount) {
+          els.heroCategoryBadge.textContent = story.category + ' HEADLINES';
+          els.heroTimestamp.textContent = story.relativeTime + (story.isLiveFeed ? ' • LIVE WIRE' : ' • BROADCAST FEED');
+          els.heroHeadline.textContent = story.title;
+          els.heroSummary.textContent = story.summary;
+          var cur = String(AppState.heroIndex + 1).padStart(2, '0');
+          var tot = String(totalCount).padStart(2, '0');
+          els.heroSlideCounter.textContent = cur + ' / ' + tot;
+        }
+
+        function renderHero(withFade) {
+          var slides = getStoriesForView();
+          if (!slides.length) return;
+          if (AppState.heroIndex >= slides.length) AppState.heroIndex = 0;
+
+          var story = slides[AppState.heroIndex];
+          var incoming = AppState.heroLayer === 'A' ? els.heroImageB : els.heroImageA;
+          var outgoing = AppState.heroLayer === 'A' ? els.heroImageA : els.heroImageB;
+          AppState.heroLayer = AppState.heroLayer === 'A' ? 'B' : 'A';
+
+          incoming.onerror = function () {
+            this.onerror = null;
+            this.src = buildBroadcastArtwork(story.category, story.title, '#102b66', '#050811');
+          };
+          incoming.src = story.image;
+          incoming.classList.add('is-visible');
+          outgoing.classList.remove('is-visible');
+
+          if (heroTextTimer) {
+            clearTimeout(heroTextTimer);
+            heroTextTimer = null;
+          }
+
+          if (withFade) {
+            els.heroContentBox.classList.add('is-fading');
+            heroTextTimer = setTimeout(function () {
+              applyHeroText(story, slides.length);
+              els.heroContentBox.classList.remove('is-fading');
+              heroTextTimer = null;
+            }, 680);
+          } else {
+            els.heroContentBox.classList.remove('is-fading');
+            applyHeroText(story, slides.length);
+          }
+
+          var frag = document.createDocumentFragment();
+          for (var i = 0; i < slides.length; i++) {
+            var dot = document.createElement('button');
+            dot.className = 'hero-dot' + (i === AppState.heroIndex ? ' active' : '');
+            dot.setAttribute('aria-label', 'Slide ' + (i + 1));
+            dot.dataset.slideIdx = String(i);
+            frag.appendChild(dot);
+          }
+          els.heroPagination.innerHTML = '';
+          els.heroPagination.appendChild(frag);
+        }
+
+        function renderSecondaryGrid() {
+          var pool = getStoriesForView();
+          var cards = [];
+          for (var i = 1; i <= 4 && i < pool.length; i++) {
+            cards.push(pool[i]);
+          }
+          while (cards.length < 4 && AppState.stories[cards.length]) {
+            cards.push(AppState.stories[cards.length]);
+          }
+
+          var frag = document.createDocumentFragment();
+          cards.forEach(function (story) {
+            var card = document.createElement('article');
+            card.className = 'news-card';
+            card.setAttribute('tabindex', '0');
+            card.setAttribute('data-focusable', 'true');
+
+            var img = document.createElement('img');
+            img.className = 'news-card-img';
+            img.loading = 'lazy';
+            img.alt = story.title;
+            img.onerror = function () {
+              this.onerror = null;
+              this.src = buildBroadcastArtwork(story.category, story.title, '#0d2252', '#050811');
+            };
+            img.src = story.image;
+
+            var overlay = document.createElement('div');
+            overlay.className = 'news-card-overlay';
+
+            var body = document.createElement('div');
+            body.className = 'news-card-body';
+
+            var title = document.createElement('h3');
+            title.className = 'news-card-title';
+            title.textContent = story.title;
+
+            var meta = document.createElement('div');
+            meta.className = 'news-card-meta';
+
+            var tag = document.createElement('span');
+            tag.className = 'league-tag';
+            tag.textContent = story.category;
+
+            var time = document.createElement('span');
+            time.className = 'card-time';
+            time.textContent = story.relativeTime;
+
+            meta.appendChild(tag);
+            meta.appendChild(time);
+            body.appendChild(title);
+            body.appendChild(meta);
+
+            card.appendChild(img);
+            card.appendChild(overlay);
+            card.appendChild(body);
+
+            card.addEventListener('click', function () {
+              openStoryModal(story);
+            });
+
+            frag.appendChild(card);
+          });
+
+          els.secondaryGrid.innerHTML = '';
+          els.secondaryGrid.appendChild(frag);
+        }
+
+        function renderTopStories() {
+          var pool = getStoriesForView();
+          if (!pool.length) return;
+
+          var pageStart = Math.floor(AppState.heroIndex / 5) * 5;
+          var activeSlot = AppState.heroIndex % 5;
+          var frag = document.createDocumentFragment();
+
+          for (var i = 0; i < 5; i++) {
+            var idx = (pageStart + i) % pool.length;
+            var story = pool[idx];
+            var isSelected = (i === activeSlot);
+
+            var row = document.createElement('div');
+            row.className = 'top-story-row' + (isSelected ? ' is-now-playing' : '');
+            row.setAttribute('tabindex', '0');
+            row.setAttribute('data-focusable', 'true');
+
+            var rank = document.createElement('span');
+            rank.className = 'story-rank';
+            rank.textContent = String(idx + 1);
+
+            var box = document.createElement('div');
+            box.className = 'story-text-box';
+
+            var hl = document.createElement('div');
+            hl.className = 'story-row-headline';
+            hl.textContent = story.title;
+
+            var lg = document.createElement('div');
+            lg.className = 'story-row-league';
+            lg.textContent = story.category;
+
+            box.appendChild(hl);
+            box.appendChild(lg);
+
+            var thumb = document.createElement('img');
+            thumb.className = 'story-row-thumb';
+            thumb.loading = 'lazy';
+            thumb.alt = story.category;
+            thumb.onerror = function () {
+              this.onerror = null;
+              this.src = buildBroadcastArtwork(story.category, story.title, '#0d2252', '#050811');
+            };
+            thumb.src = story.image;
+
+            row.appendChild(rank);
+            row.appendChild(box);
+            row.appendChild(thumb);
+
+            (function (targetSlideIdx, chosenStory) {
+              row.addEventListener('click', function () {
+                AppState.heroIndex = targetSlideIdx;
+                renderHero(true);
+                renderTopStories();
+              });
+              row.addEventListener('dblclick', function () {
+                openStoryModal(chosenStory);
+              });
+            })(idx, story);
+
+            frag.appendChild(row);
+          }
+
+          els.topStoriesList.innerHTML = '';
+          els.topStoriesList.appendChild(frag);
+        }
+
+        function buildAllSportsMarqueeItems() {
+          var items = [];
+          var seen = {};
+          CATEGORY_CYCLE.forEach(function (cat) {
+            var catStories = AppState.stories.filter(function (s) { return s.category === cat; });
+            for (var i = 0; i < catStories.length && i < 3; i++) {
+              var st = catStories[i];
+              var key = st.title.toLowerCase();
+              if (!seen[key]) {
+                seen[key] = true;
+                items.push('[' + st.category + '] ' + st.title);
+              }
+            }
+          });
+          for (var j = 0; j < AppState.stories.length && items.length < 36; j++) {
+            var extra = AppState.stories[j];
+            var k = extra.title.toLowerCase();
+            if (!seen[k]) {
+              seen[k] = true;
+              items.push('[' + extra.category + '] ' + extra.title);
+            }
+          }
+          return items;
+        }
+
+        function renderTicker(forceRebuild) {
+          if (tickerInitialized && !forceRebuild) return;
+          var items = buildAllSportsMarqueeItems();
+          if (!items.length) return;
+
+          var doubled = items.concat(items);
+          var frag = document.createDocumentFragment();
+          doubled.forEach(function (txt) {
+            var span = document.createElement('span');
+            span.className = 'ticker-item';
+            span.innerHTML = '<span class="ticker-divider"></span><span>' + txt + '</span>';
+            frag.appendChild(span);
+          });
+
+          els.tickerTrack.innerHTML = '';
+          els.tickerTrack.appendChild(frag);
+          tickerInitialized = true;
+        }
+
+        function renderHeadlinesFeed() {
+          var pool = getStoriesForView();
+          els.feedToolbarTitle.textContent = AppState.activeCategory + ' — ALL HEADLINES (' + pool.length + ')';
+          var frag = document.createDocumentFragment();
+
+          pool.forEach(function (st) {
+            var item = document.createElement('article');
+            item.className = 'feed-item';
+            item.setAttribute('tabindex', '0');
+            item.setAttribute('data-focusable', 'true');
+
+            var img = document.createElement('img');
+            img.className = 'feed-item-thumb';
+            img.loading = 'lazy';
+            img.alt = st.title;
+            img.onerror = function () {
+              this.onerror = null;
+              this.src = buildBroadcastArtwork(st.category, st.title, '#0d2252', '#050811');
+            };
+            img.src = st.image;
+
+            var info = document.createElement('div');
+            info.className = 'feed-item-info';
+            info.innerHTML =
+              '<h4 class="feed-item-title">' + st.title + '</h4>' +
+              '<div class="news-card-meta"><span class="league-tag">' + st.category + '</span><span class="card-time">' + st.relativeTime + '</span></div>';
+
+            item.appendChild(img);
+            item.appendChild(info);
+            item.addEventListener('click', function () {
+              openStoryModal(st);
+            });
+            frag.appendChild(item);
+          });
+
+          els.feedListContainer.innerHTML = '';
+          els.feedListContainer.appendChild(frag);
+        }
+
+        function updateClockAndBadge() {
+          var now = new Date();
+          var clockText = '';
+          try {
+            clockText = now.toLocaleTimeString('en-US', {
+              hour: 'numeric',
+              minute: '2-digit',
+              hour12: true,
+              timeZone: 'America/New_York'
+            }) + ' ET';
+          } catch (e) {
+            clockText = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: true });
+          }
+          els.localClockDisplay.textContent = clockText;
+
+          if (AppState.liveApiConnected) {
+            els.liveStatusPill.classList.remove('is-feed');
+            els.liveStatusText.textContent = 'LIVE';
+          } else {
+            els.liveStatusPill.classList.add('is-feed');
+            els.liveStatusText.textContent = 'FEED';
+          }
+        }
+
+        function openStoryModal(story) {
+          if (!story) return;
+          AppState.modalOpen = true;
+          AppState.heroPaused = true;
+
+          els.modalBadge.textContent = story.category + ' HEADLINES';
+          els.modalHeadline.textContent = story.title;
+          els.modalMeta.textContent = story.category + '  •  ' + story.relativeTime + '  •  ' + story.source;
+          els.modalSummary.textContent = story.summary;
+          els.modalSourceInfo.textContent = 'SOURCE: ' + story.source;
+          els.modalSyncStatus.textContent = AppState.liveApiConnected ? 'STREAM: LIVE API' : 'STREAM: LOCAL/CACHED BROADCAST';
+
+          els.modalImage.onerror = function () {
+            this.onerror = null;
+            this.src = buildBroadcastArtwork(story.category, story.title, '#102b66', '#050811');
+          };
+          els.modalImage.src = story.image;
+
+          els.modalBackdrop.classList.add('open');
+          var closeBtn = document.getElementById('modalCloseBtn');
+          if (closeBtn) closeBtn.focus();
+        }
+
+        function closeStoryModal() {
+          AppState.modalOpen = false;
+          AppState.heroPaused = false;
+          els.modalBackdrop.classList.remove('open');
+        }
+
+        function renderContentViews(withFade) {
+          renderHero(Boolean(withFade));
+          renderSecondaryGrid();
+          renderTopStories();
+          if (AppState.displayMode === 'HEADLINES') {
+            renderHeadlinesFeed();
+          }
+          updateClockAndBadge();
+        }
+
+        return {
+          renderContentViews: renderContentViews,
+          renderHero: renderHero,
+          renderSecondaryGrid: renderSecondaryGrid,
+          renderTopStories: renderTopStories,
+          renderTicker: renderTicker,
+          renderHeadlinesFeed: renderHeadlinesFeed,
+          updateClockAndBadge: updateClockAndBadge,
+          openStoryModal: openStoryModal,
+          closeStoryModal: closeStoryModal,
+          getStoriesForView: getStoriesForView
+        };
+      })();
+
+      /* --------------------------------------------------------------------
+         8. NAVIGATION & REMOTE D-PAD CONTROLLER
+         -------------------------------------------------------------------- */
+      var NavController = (function () {
+        var moreDropdown = document.getElementById('moreDropdown');
+        var moreBtn = document.getElementById('moreSportsBtn');
+        var mainColumn = document.getElementById('mainColumn');
+
+        function syncCategoryTabs(cat) {
+          document.querySelectorAll('.nav-tab').forEach(function (t) {
+            t.classList.toggle('active', t.dataset.category === cat);
+          });
+          document.querySelectorAll('.dropdown-item').forEach(function (d) {
+            d.classList.toggle('active', d.dataset.category === cat);
+          });
+        }
+
+        function setCategory(cat, autoAdvancing) {
+          AppState.activeCategory = cat;
+          AppState.heroIndex = 0;
+
+          syncCategoryTabs(cat);
+          if (!autoAdvancing) {
+            moreDropdown.classList.remove('open');
+            moreBtn.setAttribute('aria-expanded', 'false');
+          }
+
+          UIRenderer.renderContentViews(true);
+        }
+
+        function advanceToNextCategory() {
+          if (AppState.activeCategory === 'ALL') {
+            setCategory('NFL', true);
+            return;
+          }
+          var idx = CATEGORY_CYCLE.indexOf(AppState.activeCategory);
+          var nextIdx = idx === -1 ? 0 : (idx + 1) % CATEGORY_CYCLE.length;
+          setCategory(CATEGORY_CYCLE[nextIdx], true);
+        }
+
+        function setMode(mode) {
+          AppState.displayMode = mode;
+          if (mode === 'HEADLINES') {
+            mainColumn.classList.add('mode-headlines');
+            UIRenderer.renderHeadlinesFeed();
+          } else {
+            mainColumn.classList.remove('mode-headlines');
+          }
+        }
+
+        function moveFocus(dir) {
+          var list = Array.prototype.slice.call(document.querySelectorAll('[data-focusable="true"]')).filter(function (el) {
+            return el.offsetParent !== null;
+          });
+          if (!list.length) return;
+
+          var cur = document.activeElement;
+          if (!cur || list.indexOf(cur) === -1) {
+            list[0].focus();
+            return;
+          }
+
+          var r1 = cur.getBoundingClientRect();
+          var cx1 = r1.left + r1.width / 2;
+          var cy1 = r1.top + r1.height / 2;
+          var best = null;
+          var bestScore = Infinity;
+
+          for (var i = 0; i < list.length; i++) {
+            var cand = list[i];
+            if (cand === cur) continue;
+            var r2 = cand.getBoundingClientRect();
+            var cx2 = r2.left + r2.width / 2;
+            var cy2 = r2.top + r2.height / 2;
+            var dx = cx2 - cx1;
+            var dy = cy2 - cy1;
+
+            var ok = (dir === 'ArrowRight' && dx > 6) ||
+                     (dir === 'ArrowLeft' && dx < -6) ||
+                     (dir === 'ArrowDown' && dy > 6) ||
+                     (dir === 'ArrowUp' && dy < -6);
+            if (!ok) continue;
+
+            var primary = (dir === 'ArrowLeft' || dir === 'ArrowRight') ? Math.abs(dx) : Math.abs(dy);
+            var cross = (dir === 'ArrowLeft' || dir === 'ArrowRight') ? Math.abs(dy) : Math.abs(dx);
+            var score = primary + cross * 2.5;
+            if (score < bestScore) {
+              bestScore = score;
+              best = cand;
+            }
+          }
+
+          if (best) best.focus();
+        }
+
+        function initEvents() {
+          document.getElementById('brandHomeBtn').addEventListener('click', function () {
+            setMode('NETWORK');
+            setCategory('NFL', false);
+          });
+
+          document.querySelectorAll('.nav-tab').forEach(function (btn) {
+            btn.addEventListener('click', function (e) {
+              e.stopPropagation();
+              var cat = btn.dataset.category;
+              if (cat === 'MORE') {
+                var open = moreDropdown.classList.toggle('open');
+                moreBtn.setAttribute('aria-expanded', String(open));
+              } else {
+                setMode('NETWORK');
+                setCategory(cat, false);
+              }
+            });
+          });
+
+          document.querySelectorAll('.dropdown-item').forEach(function (item) {
+            item.addEventListener('click', function (e) {
+              e.stopPropagation();
+              if (item.id === 'toggleHeadlinesModeBtn') {
+                moreDropdown.classList.remove('open');
+                setMode(AppState.displayMode === 'HEADLINES' ? 'NETWORK' : 'HEADLINES');
+                return;
+              }
+              if (item.dataset.category) {
+                setMode('NETWORK');
+                setCategory(item.dataset.category, false);
+              }
+            });
+          });
+
+          document.addEventListener('click', function () {
+            moreDropdown.classList.remove('open');
+            moreBtn.setAttribute('aria-expanded', 'false');
+          });
+
+          document.getElementById('heroPagination').addEventListener('click', function (e) {
+            e.stopPropagation();
+            var dot = e.target.closest('.hero-dot');
+            if (dot && dot.dataset.slideIdx !== undefined) {
+              AppState.heroIndex = parseInt(dot.dataset.slideIdx, 10) || 0;
+              UIRenderer.renderHero(true);
+              UIRenderer.renderTopStories();
+            }
+          });
+
+          document.getElementById('heroCard').addEventListener('click', function () {
+            var pool = UIRenderer.getStoriesForView();
+            var active = pool[AppState.heroIndex] || pool[0];
+            if (active) UIRenderer.openStoryModal(active);
+          });
+
+          var heroCard = document.getElementById('heroCard');
+          heroCard.addEventListener('mouseenter', function () { AppState.heroPaused = true; });
+          heroCard.addEventListener('mouseleave', function () { if (!AppState.modalOpen) AppState.heroPaused = false; });
+
+          var sidebar = document.querySelector('.snn-sidebar');
+          sidebar.addEventListener('mouseenter', function () { AppState.sidebarPaused = true; });
+          sidebar.addEventListener('mouseleave', function () { AppState.sidebarPaused = false; });
+
+          document.getElementById('openHeadlinesBtn').addEventListener('click', function () {
+            setMode('HEADLINES');
+          });
+
+          document.getElementById('exitHeadlinesModeBtn').addEventListener('click', function () {
+            setMode('NETWORK');
+          });
+
+          document.getElementById('cornerAdBox').addEventListener('click', function () {
+            var adImg = document.getElementById('cornerAdImage');
+            UIRenderer.openStoryModal({
+              category: 'SPONSOR',
+              title: 'SNN Corner Sponsor Ad Slot',
+              relativeTime: 'AD SLOT',
+              source: 'SNN Commercial Inventory',
+              image: (adImg && adImg.src) || buildBroadcastArtwork('AD', 'Sponsor Ad Image', '#111827', '#000000'),
+              summary: 'Corner black advertising div positioned on the right side of the marquee row, displaying a dedicated sponsor ad image.'
+            });
+          });
+
+          document.getElementById('liveStatusPill').addEventListener('click', function () {
+            var wakeStatus = !AppState.wakeLockSupported
+              ? 'UNSUPPORTED IN THIS BROWSER'
+              : (AppState.wakeLockActive ? 'ACTIVE (ALWAYS ON)' : 'STANDBY (AUTO RE-ACQUIRES ON FOCUS)');
+            var lastSyncLabel = AppState.lastSyncTime
+              ? new Date(AppState.lastSyncTime).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' })
+              : 'INITIAL SEED';
+            UIRenderer.openStoryModal({
+              category: 'SNN',
+              title: 'SNN Broadcast Stream & Wake Lock Status',
+              relativeTime: 'SYSTEM INFO',
+              source: 'SNN Telemetry Engine',
+              image: buildBroadcastArtwork('SNN', 'Broadcast Status', '#102b66', '#050811'),
+              summary: 'Active Sport: ' + AppState.activeCategory +
+                '. Stream Mode: ' + (AppState.liveApiConnected ? 'LIVE MULTI-SPORT ESPN FEED' : 'IMMEDIATE LOCAL/CACHED BROADCAST FEED') +
+                '. Poll Cadence: EVERY 15 MINUTES (Last Sync: ' + lastSyncLabel + ')' +
+                '. Screen Wake Lock: ' + wakeStatus +
+                '. Auto-advances to next sport when slides finish cycling.'
+            });
+          });
+
+          document.getElementById('modalCloseBtn').addEventListener('click', UIRenderer.closeStoryModal);
+          document.getElementById('storyModalBackdrop').addEventListener('click', function (e) {
+            if (e.target === this) UIRenderer.closeStoryModal();
+          });
+
+          document.addEventListener('keydown', function (e) {
+            var key = e.key;
+            if (key === 'Escape' || key === 'Backspace') {
+              if (AppState.modalOpen) {
+                e.preventDefault();
+                UIRenderer.closeStoryModal();
+                return;
+              }
+              if (moreDropdown.classList.contains('open')) {
+                e.preventDefault();
+                moreDropdown.classList.remove('open');
+                return;
+              }
+              if (AppState.displayMode === 'HEADLINES') {
+                e.preventDefault();
+                setMode('NETWORK');
+                return;
+              }
+            }
+
+            if (AppState.modalOpen) return;
+
+            var active = document.activeElement;
+            if (active && active.id === 'heroCard' && (key === 'ArrowLeft' || key === 'ArrowRight')) {
+              var pool = UIRenderer.getStoriesForView();
+              if (pool.length > 1) {
+                e.preventDefault();
+                if (key === 'ArrowRight') {
+                  if (AppState.heroIndex + 1 >= pool.length && SNN_CONFIG.autoAdvanceCategoryOnCycleEnd) {
+                    advanceToNextCategory();
+                    return;
+                  }
+                  AppState.heroIndex = (AppState.heroIndex + 1) % pool.length;
+                } else {
+                  AppState.heroIndex = (AppState.heroIndex - 1 + pool.length) % pool.length;
+                }
+                UIRenderer.renderHero(true);
+                UIRenderer.renderTopStories();
+                return;
+              }
+            }
+
+            if (key === 'Enter' || key === ' ') {
+              if (active && active.hasAttribute('data-focusable')) {
+                e.preventDefault();
+                active.click();
+              }
+              return;
+            }
+
+            if (key === 'ArrowUp' || key === 'ArrowDown' || key === 'ArrowLeft' || key === 'ArrowRight') {
+              e.preventDefault();
+              moveFocus(key);
+            }
+          });
+        }
+
+        return {
+          initEvents: initEvents,
+          advanceToNextCategory: advanceToNextCategory
+        };
+      })();
+
+      /* --------------------------------------------------------------------
+         9. STARTUP SEQUENCE (FIRST PAINT IMMEDIATELY, ZERO BLOCKING)
+         -------------------------------------------------------------------- */
+      function startBroadcastApp() {
+        NavController.initEvents();
+        WakeLockManager.init();
+
+        // 1. Immediate Frame-1 Render + All-Sports Ticker Initialization
+        UIRenderer.renderContentViews(false);
+        UIRenderer.renderTicker(true);
+
+        // 2. Hydrate persisted snapshot if available
+        StorageLayer.loadSnapshot(function (snap) {
+          if (snap && Array.isArray(snap.stories) && snap.stories.length > 0) {
+            AppState.stories = snap.stories;
+            UIRenderer.renderContentViews(false);
+            UIRenderer.renderTicker(true);
+          }
+        });
+
+        // 3. Kick off initial non-blocking multi-sport fetch shortly after first paint
+        setTimeout(function () {
+          LiveFeedEngine.refreshAll(function () {
+            UIRenderer.renderContentViews(false);
+            UIRenderer.renderTicker(true);
+          });
+        }, 80);
+
+        // 4. Independent intervals (never touch ticker on slide transitions)
+        setInterval(UIRenderer.updateClockAndBadge, SNN_CONFIG.clockRefreshMs);
+
+        setInterval(function () {
+          if (!AppState.heroPaused && !AppState.modalOpen && AppState.displayMode === 'NETWORK') {
+            var len = UIRenderer.getStoriesForView().length || 1;
+            if (AppState.heroIndex + 1 >= len && SNN_CONFIG.autoAdvanceCategoryOnCycleEnd) {
+              NavController.advanceToNextCategory();
+              return;
+            }
+            AppState.heroIndex = (AppState.heroIndex + 1) % len;
+            UIRenderer.renderHero(true);
+            UIRenderer.renderTopStories();
+          }
+        }, SNN_CONFIG.heroRotationMs);
+
+        // 5. 15-minute recurring polling loop across all sport sources
+        setInterval(function () {
+          LiveFeedEngine.refreshAll(function () {
+            UIRenderer.renderContentViews(false);
+            UIRenderer.renderTicker(true);
+          });
+        }, SNN_CONFIG.newsRefreshMs);
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', startBroadcastApp);
+      } else {
+        startBroadcastApp();
+      }
+    })();
+  </script>
+</body>
+</html>
