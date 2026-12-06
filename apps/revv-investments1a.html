@@ -1,0 +1,4448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>RevV Alpha Tracker — Institutional Downtrend & AI Strategy Terminal</title>
+<style>
+  /* ==========================================================================
+     1. DESIGN TOKENS & INSTITUTIONAL DARK-MODE THEME + GRADIENTS
+     ========================================================================== */
+  :root {
+    --bg-app: #050811;
+    --bg-panel: #0b101b;
+    --bg-card: #111827;
+    --bg-card-hover: #172136;
+    --bg-input: #080c14;
+    --grad-app: radial-gradient(circle at 15% 0%, rgba(56, 189, 248, 0.13), transparent 42%),
+                radial-gradient(circle at 85% 12%, rgba(129, 140, 248, 0.13), transparent 45%),
+                linear-gradient(180deg, #050811 0%, #070b14 55%, #04060c 100%);
+    --grad-panel: linear-gradient(165deg, rgba(16, 23, 38, 0.96) 0%, rgba(10, 15, 26, 0.98) 100%);
+    --grad-card: linear-gradient(155deg, rgba(22, 31, 51, 0.92) 0%, rgba(13, 19, 32, 0.96) 100%);
+    --grad-live: radial-gradient(circle at 12% 8%, rgba(56, 189, 248, 0.14), transparent 36%),
+                 radial-gradient(circle at 88% 14%, rgba(129, 140, 248, 0.14), transparent 38%),
+                 radial-gradient(circle at 50% 95%, rgba(16, 185, 129, 0.08), transparent 45%),
+                 linear-gradient(180deg, #040710 0%, #080d1a 50%, #04060d 100%);
+    --border-subtle: rgba(148, 163, 184, 0.14);
+    --border-strong: rgba(148, 163, 184, 0.28);
+    --text-primary: #f8fafc;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+
+    --accent-cyan: #38bdf8;
+    --accent-indigo: #818cf8;
+    --accent-violet: #a855f7;
+    --accent-emerald: #10b981;
+    --accent-amber: #f59e0b;
+    --accent-rose: #f43f5e;
+    --accent-crimson: #e11d48;
+
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+    --shadow-card: 0 14px 34px -10px rgba(0, 0, 0, 0.78);
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, Courier, monospace;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background: var(--grad-app);
+    background-color: var(--bg-app);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: clamp(13px, 0.95vw + 4px, 16px);
+    line-height: 1.45;
+    min-height: 100vh;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::-webkit-scrollbar { width: 7px; height: 7px; }
+  ::-webkit-scrollbar-track { background: var(--bg-app); }
+  ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 99px; }
+  ::-webkit-scrollbar-thumb:hover { background: #334155; }
+
+  /* ==========================================================================
+     2. TOP COMMAND BAR & RESPONSIVE FLEX KPI STRIP
+     ========================================================================== */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: linear-gradient(90deg, rgba(6, 10, 19, 0.95) 0%, rgba(12, 19, 36, 0.95) 50%, rgba(6, 10, 19, 0.95) 100%);
+    backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--border-subtle);
+    padding: clamp(10px, 1.2vw, 16px) clamp(14px, 2vw, 24px);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: clamp(10px, 1.2vw, 16px);
+  }
+
+  .brand {
+    display: flex;
+    flex: 1 1 320px;
+    align-items: center;
+    gap: clamp(10px, 1.1vw, 14px);
+    min-width: 0;
+  }
+
+  .brand-logo {
+    width: clamp(36px, 3vw, 44px);
+    height: clamp(36px, 3vw, 44px);
+    border-radius: 10px;
+    background: linear-gradient(135deg, #0ea5e9, #6366f1, #a855f7);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: clamp(15px, 1.3vw, 19px);
+    color: #fff;
+    box-shadow: 0 0 24px rgba(56, 189, 248, 0.38);
+    letter-spacing: -0.5px;
+    flex-shrink: 0;
+  }
+
+  .brand-title {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .brand-title h1 {
+    font-size: clamp(17px, 1.55vw + 5px, 24px);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .brand-subtitle {
+    font-size: clamp(11.5px, 0.85vw + 4px, 14px);
+    color: var(--text-secondary);
+  }
+
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: 99px;
+    font-size: clamp(10px, 0.75vw + 3px, 12px);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    background: rgba(16, 185, 129, 0.14);
+    color: var(--accent-emerald);
+    border: 1px solid rgba(16, 185, 129, 0.3);
+  }
+
+  .status-pill.sim {
+    background: rgba(56, 189, 248, 0.14);
+    color: var(--accent-cyan);
+    border-color: rgba(56, 189, 248, 0.32);
+  }
+
+  .status-pill.syncing {
+    background: rgba(245, 158, 11, 0.15);
+    color: var(--accent-amber);
+    border-color: rgba(245, 158, 11, 0.35);
+  }
+
+  .status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 8px currentColor;
+  }
+
+  .topbar-actions {
+    display: flex;
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: clamp(6px, 0.7vw, 10px);
+  }
+
+  .btn {
+    appearance: none;
+    border: 1px solid var(--border-strong);
+    background: var(--grad-card);
+    color: var(--text-primary);
+    padding: clamp(7px, 0.65vw, 10px) clamp(11px, 1vw, 15px);
+    border-radius: var(--radius-sm);
+    font-size: clamp(12px, 0.85vw + 4px, 14.5px);
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+  }
+
+  .btn:hover:not(:disabled) {
+    background: var(--bg-card-hover);
+    border-color: rgba(148, 163, 184, 0.5);
+    transform: translateY(-1px);
+  }
+
+  .btn:active:not(:disabled) { transform: translateY(0); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .btn-primary {
+    background: linear-gradient(135deg, #0284c7, #4f46e5);
+    border-color: rgba(56, 189, 248, 0.5);
+    color: #fff;
+    box-shadow: 0 4px 16px rgba(56, 189, 248, 0.22);
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: linear-gradient(135deg, #0ea5e9, #6366f1);
+  }
+
+  .btn-live {
+    background: linear-gradient(135deg, #059669, #0284c7, #7c3aed);
+    border-color: rgba(16, 185, 129, 0.55);
+    color: #fff;
+    box-shadow: 0 0 20px rgba(16, 185, 129, 0.28);
+  }
+
+  .btn-live:hover:not(:disabled) {
+    box-shadow: 0 0 26px rgba(56, 189, 248, 0.45);
+  }
+
+  .btn-wake.active {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.25), rgba(56, 189, 248, 0.2));
+    border-color: rgba(16, 185, 129, 0.65);
+    color: #6ee7b7;
+  }
+
+  .btn-danger {
+    color: #fda4af;
+    border-color: rgba(244, 63, 94, 0.35);
+    background: linear-gradient(135deg, rgba(244, 63, 94, 0.14), rgba(159, 18, 57, 0.08));
+  }
+
+  .btn-danger:hover:not(:disabled) { background: rgba(244, 63, 94, 0.22); }
+
+  /* Responsive Flex KPI Ribbon */
+  .kpi-ribbon {
+    display: flex;
+    flex-wrap: wrap;
+    gap: clamp(10px, 1vw, 14px);
+    padding: clamp(12px, 1.2vw, 16px) clamp(14px, 2vw, 24px) 6px;
+    max-width: 1840px;
+    margin: 0 auto;
+  }
+
+  .kpi-card {
+    flex: 1 1 clamp(185px, 18vw, 280px);
+    background: var(--grad-panel);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: clamp(11px, 1vw, 15px) clamp(14px, 1.2vw, 18px);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    min-width: 0;
+  }
+
+  .kpi-label {
+    font-size: clamp(10.5px, 0.75vw + 3.5px, 12.5px);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    font-weight: 700;
+  }
+
+  .kpi-value {
+    font-family: var(--font-mono);
+    font-size: clamp(18px, 1.55vw + 5px, 24px);
+    font-weight: 800;
+    color: var(--text-primary);
+  }
+
+  .kpi-sub {
+    font-size: clamp(11px, 0.8vw + 3.5px, 13.5px);
+    color: var(--text-secondary);
+  }
+
+  .neg { color: var(--accent-rose); }
+  .pos { color: var(--accent-emerald); }
+  .cyan { color: var(--accent-cyan); }
+
+  /* ==========================================================================
+     3. MAIN WORKSPACE RESPONSIVE FLEX LAYOUT
+     ========================================================================== */
+  .workspace {
+    padding: clamp(10px, 1.2vw, 16px) clamp(14px, 2vw, 24px) 36px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: clamp(14px, 1.4vw, 22px);
+    align-items: flex-start;
+    max-width: 1840px;
+    margin: 0 auto;
+  }
+
+  #profilePanel {
+    flex: 1 1 clamp(360px, 44%, 640px);
+    min-width: 0;
+  }
+
+  .right-stack {
+    flex: 1.25 1 clamp(420px, 54%, 980px);
+    display: flex;
+    flex-direction: column;
+    gap: clamp(14px, 1.4vw, 20px);
+    min-width: 0;
+  }
+
+  .panel {
+    background: var(--grad-panel);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+    overflow: hidden;
+    min-width: 0;
+  }
+
+  .panel-header {
+    padding: clamp(12px, 1.1vw, 16px) clamp(14px, 1.4vw, 20px);
+    border-bottom: 1px solid var(--border-subtle);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: linear-gradient(90deg, rgba(24, 34, 54, 0.78), rgba(14, 20, 34, 0.58));
+  }
+
+  .panel-header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .panel-title-group {
+    flex: 1 1 240px;
+    min-width: 0;
+  }
+
+  .panel-title-group h2 {
+    font-size: clamp(15px, 1.2vw + 4px, 19px);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .panel-title-group p {
+    font-size: clamp(11.5px, 0.85vw + 3.5px, 14px);
+    color: var(--text-secondary);
+    margin-top: 2px;
+  }
+
+  .input-field, .select-field {
+    background: var(--bg-input);
+    border: 1px solid var(--border-strong);
+    color: var(--text-primary);
+    padding: clamp(7px, 0.6vw, 9px) clamp(10px, 0.9vw, 13px);
+    border-radius: var(--radius-sm);
+    font-size: clamp(12px, 0.85vw + 4px, 14.5px);
+    outline: none;
+  }
+
+  .input-field:focus, .select-field:focus {
+    border-color: var(--accent-cyan);
+  }
+
+  /* ==========================================================================
+     4. LEFT PANEL: RESPONSIVE FLEX STOCK & INSTITUTIONAL PROFILE
+     ========================================================================== */
+  .profile-body {
+    padding: clamp(14px, 1.3vw, 20px);
+    display: flex;
+    flex-direction: column;
+    gap: clamp(12px, 1.1vw, 16px);
+  }
+
+  .profile-hero {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .profile-title {
+    flex: 1 1 220px;
+    min-width: 0;
+  }
+
+  .profile-title h3 {
+    font-size: clamp(18px, 1.55vw + 5px, 24px);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .profile-meta {
+    font-size: clamp(11.5px, 0.85vw + 3.5px, 14px);
+    color: var(--text-secondary);
+    margin-top: 4px;
+  }
+
+  .profile-price-box {
+    text-align: right;
+  }
+
+  .profile-current {
+    font-family: var(--font-mono);
+    font-size: clamp(22px, 1.9vw + 6px, 30px);
+    font-weight: 800;
+    transition: color 0.2s ease;
+  }
+
+  .profile-delta {
+    font-family: var(--font-mono);
+    font-size: clamp(12.5px, 0.95vw + 4px, 15.5px);
+    font-weight: 700;
+  }
+
+  .timeframe-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--grad-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: 7px 9px;
+  }
+
+  .tf-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .tf-btn {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text-secondary);
+    font-family: var(--font-mono);
+    font-size: clamp(11px, 0.8vw + 3.5px, 13.5px);
+    font-weight: 700;
+    padding: 5px 8.5px;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+
+  .tf-btn:hover {
+    color: var(--text-primary);
+    background: rgba(148, 163, 184, 0.12);
+  }
+
+  .tf-btn.active {
+    background: rgba(56, 189, 248, 0.18);
+    border-color: rgba(56, 189, 248, 0.52);
+    color: var(--accent-cyan);
+    box-shadow: 0 0 10px rgba(56, 189, 248, 0.18);
+  }
+
+  .tf-source-tag {
+    font-size: clamp(10.5px, 0.75vw + 3px, 12.5px);
+    font-family: var(--font-mono);
+    color: var(--text-muted);
+    padding-right: 4px;
+  }
+
+  .detail-chart-box {
+    background: var(--grad-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: 10px;
+    height: clamp(220px, 24vh, 290px);
+    position: relative;
+  }
+
+  .detail-chart-box canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: crosshair;
+  }
+
+  .period-stats-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .p-stat {
+    flex: 1 1 clamp(120px, 22%, 170px);
+    background: rgba(9, 13, 22, 0.82);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    padding: 8px 10px;
+    min-width: 0;
+  }
+
+  .p-stat-label {
+    font-size: clamp(10px, 0.7vw + 3px, 11.5px);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    font-weight: 700;
+  }
+
+  .p-stat-val {
+    font-family: var(--font-mono);
+    font-size: clamp(12px, 0.9vw + 3.5px, 14.5px);
+    font-weight: 700;
+    margin-top: 2px;
+  }
+
+  .ai-strategy-card {
+    background: linear-gradient(145deg, rgba(20, 30, 51, 0.96), rgba(12, 19, 35, 0.95));
+    border: 1px solid rgba(56, 189, 248, 0.28);
+    border-radius: var(--radius-md);
+    padding: 14px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    align-items: center;
+  }
+
+  .gauge-wrap {
+    flex: 0 0 100px;
+    width: 100px;
+    height: 100px;
+    margin: 0 auto;
+  }
+
+  .gauge-wrap canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .ai-strategy-text {
+    flex: 1 1 220px;
+    min-width: 0;
+  }
+
+  .ai-strategy-text h4 {
+    font-size: clamp(11px, 0.8vw + 3.5px, 13px);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--accent-cyan);
+    margin-bottom: 4px;
+  }
+
+  .ai-strategy-text p {
+    font-size: clamp(12.5px, 0.9vw + 4px, 15px);
+    color: var(--text-primary);
+    line-height: 1.5;
+  }
+
+  .metrics-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .metric-box {
+    flex: 1 1 clamp(135px, 30%, 210px);
+    background: var(--grad-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    padding: 9px 11px;
+    min-width: 0;
+  }
+
+  .metric-box .m-label {
+    font-size: clamp(10px, 0.72vw + 3px, 12px);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+    margin-bottom: 2px;
+  }
+
+  .metric-box .m-val {
+    font-family: var(--font-mono);
+    font-size: clamp(13px, 0.95vw + 3.5px, 15.5px);
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .fund-box {
+    background: var(--grad-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .fund-box h4 {
+    font-size: clamp(11px, 0.8vw + 3.5px, 13px);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-secondary);
+  }
+
+  .fund-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .fund-tag {
+    background: rgba(148, 163, 184, 0.11);
+    border: 1px solid var(--border-subtle);
+    padding: 4px 9px;
+    border-radius: 5px;
+    font-size: clamp(11px, 0.8vw + 3.5px, 13px);
+    color: var(--text-primary);
+  }
+
+  /* ==========================================================================
+     5. RIGHT PANEL: REVV ALPHA TRACKER MATRIX & SORTABLE WATCHLIST
+     ========================================================================== */
+  .main-chart-wrap {
+    position: relative;
+    width: 100%;
+    height: clamp(270px, 31vh, 360px);
+    padding: 10px 14px 12px;
+    background: radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.1), transparent 72%);
+  }
+
+  .main-chart-wrap canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: crosshair;
+  }
+
+  .filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 11px 14px;
+    background: rgba(9, 13, 22, 0.72);
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .tab-btn {
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-card);
+    color: var(--text-secondary);
+    padding: 6px 11px;
+    border-radius: 99px;
+    font-size: clamp(11.5px, 0.82vw + 3.5px, 13.5px);
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+
+  .tab-btn:hover {
+    color: var(--text-primary);
+    border-color: var(--border-strong);
+  }
+
+  .tab-btn.active {
+    background: rgba(56, 189, 248, 0.18);
+    color: var(--accent-cyan);
+    border-color: rgba(56, 189, 248, 0.48);
+  }
+
+  .sort-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 14px;
+    background: rgba(12, 16, 25, 0.88);
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .sort-pills {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .sort-pill {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-secondary);
+    padding: 5px 9px;
+    border-radius: 5px;
+    font-size: clamp(11px, 0.8vw + 3.5px, 13px);
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: all 0.14s ease;
+  }
+
+  .sort-pill:hover {
+    color: var(--text-primary);
+    border-color: var(--border-strong);
+  }
+
+  .sort-pill.active {
+    background: rgba(56, 189, 248, 0.18);
+    border-color: rgba(56, 189, 248, 0.48);
+    color: var(--accent-cyan);
+  }
+
+  .group-toggle-btn {
+    background: rgba(129, 140, 248, 0.16);
+    border: 1px solid rgba(129, 140, 248, 0.38);
+    color: #c7d2fe;
+    padding: 5px 11px;
+    border-radius: 5px;
+    font-size: clamp(11px, 0.8vw + 3.5px, 13px);
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+
+  .group-toggle-btn:hover { background: rgba(129, 140, 248, 0.25); }
+
+  .watchlist-scroll {
+    max-height: 580px;
+    overflow: auto;
+  }
+
+  .stock-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: clamp(12px, 0.85vw + 3.5px, 14.5px);
+  }
+
+  .stock-table th {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: #0e1421;
+    color: var(--text-muted);
+    font-size: clamp(10.5px, 0.72vw + 3px, 12px);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-weight: 700;
+    padding: 9px 10px;
+    text-align: left;
+    border-bottom: 1px solid var(--border-subtle);
+    white-space: nowrap;
+    user-select: none;
+  }
+
+  .stock-table th.sortable {
+    cursor: pointer;
+    transition: color 0.14s ease, background 0.14s ease;
+  }
+
+  .stock-table th.sortable:hover {
+    color: var(--text-primary);
+    background: #161f33;
+  }
+
+  .stock-table th.sort-active {
+    color: var(--accent-cyan);
+    background: rgba(56, 189, 248, 0.08);
+  }
+
+  .sort-arrow {
+    font-size: 9.5px;
+    margin-left: 2px;
+  }
+
+  .group-divider-row td {
+    background: rgba(18, 24, 38, 0.96);
+    color: var(--accent-cyan);
+    font-size: clamp(11px, 0.8vw + 3px, 13px);
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 7px 11px;
+    border-top: 1px solid var(--border-strong);
+    border-bottom: 1px solid var(--border-strong);
+  }
+
+  .stock-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border-subtle);
+    vertical-align: middle;
+  }
+
+  .stock-row {
+    cursor: pointer;
+    transition: background 0.14s ease;
+  }
+
+  .stock-row:hover { background: var(--bg-card-hover); }
+
+  .stock-row.selected {
+    background: rgba(56, 189, 248, 0.12);
+    box-shadow: inset 3px 0 0 var(--accent-cyan);
+  }
+
+  .ticker-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .ticker-sym {
+    font-family: var(--font-mono);
+    font-weight: 800;
+    font-size: clamp(13px, 0.92vw + 4px, 15.5px);
+    color: var(--text-primary);
+  }
+
+  .company-sub {
+    font-size: clamp(10.5px, 0.75vw + 3px, 12.5px);
+    color: var(--text-secondary);
+    max-width: 155px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-size: clamp(10px, 0.72vw + 3px, 12px);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .badge-hv {
+    background: rgba(244, 63, 94, 0.14);
+    color: #fda4af;
+    border: 1px solid rgba(244, 63, 94, 0.28);
+  }
+
+  .badge-sv {
+    background: rgba(129, 140, 248, 0.14);
+    color: #c7d2fe;
+    border: 1px solid rgba(129, 140, 248, 0.28);
+  }
+
+  .grade-pill {
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-size: clamp(10.5px, 0.75vw + 3px, 12.5px);
+    padding: 2px 7px;
+    border-radius: 5px;
+    display: inline-block;
+    white-space: nowrap;
+  }
+
+  .grade-b { background: rgba(16, 185, 129, 0.15); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.3); }
+  .grade-c { background: rgba(56, 189, 248, 0.14); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.3); }
+  .grade-d { background: rgba(245, 158, 11, 0.14); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.3); }
+  .grade-na { background: rgba(100, 116, 139, 0.16); color: #94a3b8; border: 1px solid rgba(100, 116, 139, 0.28); }
+
+  .spark-canvas {
+    width: 74px;
+    height: 24px;
+    display: block;
+  }
+
+  .row-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+  }
+
+  .icon-btn {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text-muted);
+    width: 24px;
+    height: 24px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 13px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.14s ease;
+  }
+
+  .icon-btn.edit:hover {
+    color: var(--accent-cyan);
+    background: rgba(56, 189, 248, 0.14);
+    border-color: rgba(56, 189, 248, 0.32);
+  }
+
+  .icon-btn.del:hover {
+    color: var(--accent-rose);
+    background: rgba(244, 63, 94, 0.15);
+    border-color: rgba(244, 63, 94, 0.32);
+  }
+
+  /* ==========================================================================
+     6. FULL-SCREEN ZERO-SCROLLBAR LIVE TICKER POP-OUT (DARKMODE + FUND HEADER)
+     ========================================================================== */
+  .live-ticker-overlay {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100dvh;
+    z-index: 200;
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--grad-live);
+    background-color: #040710;
+    padding: clamp(6px, 1.1vmin, 16px);
+    gap: clamp(6px, 1vmin, 14px);
+    user-select: none;
+  }
+
+  .live-ticker-overlay.open {
+    display: flex;
+  }
+
+  .lt-topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: clamp(6px, 1vw, 14px);
+    padding: clamp(6px, 0.9vmin, 12px) clamp(10px, 1.4vw, 18px);
+    border-radius: var(--radius-md);
+    background: linear-gradient(90deg, rgba(8, 13, 24, 0.96), rgba(14, 22, 40, 0.96), rgba(8, 13, 24, 0.96));
+    border: 1px solid rgba(56, 189, 248, 0.26);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+    flex-shrink: 0;
+  }
+
+  .lt-brand {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: clamp(8px, 1vw, 14px);
+    min-width: 0;
+  }
+
+  .lt-pulse {
+    width: clamp(10px, 1.2vmin, 15px);
+    height: clamp(10px, 1.2vmin, 15px);
+    border-radius: 50%;
+    background: var(--accent-emerald);
+    box-shadow: 0 0 14px var(--accent-emerald);
+    flex-shrink: 0;
+  }
+
+  .lt-title {
+    font-family: var(--font-mono);
+    font-size: clamp(15px, 2.1vmin, 26px);
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    background: linear-gradient(90deg, #f8fafc, #38bdf8, #818cf8);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    white-space: nowrap;
+  }
+
+  .lt-meta {
+    font-family: var(--font-mono);
+    font-size: clamp(11px, 1.25vmin, 15px);
+    font-weight: 700;
+    color: var(--accent-cyan);
+    white-space: nowrap;
+  }
+
+  .lt-fund-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: clamp(6px, 0.7vw, 10px);
+  }
+
+  .lt-fund-stat {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 6px;
+    background: rgba(5, 9, 18, 0.88);
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    font-family: var(--font-mono);
+    font-size: clamp(10.5px, 1.15vmin, 14px);
+    font-weight: 800;
+    white-space: nowrap;
+  }
+
+  .lt-fund-lbl {
+    color: var(--text-muted);
+    font-size: clamp(9.5px, 1vmin, 12px);
+    text-transform: uppercase;
+  }
+
+  .lt-breadth-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: rgba(8, 12, 22, 0.85);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+  }
+
+  .lt-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: clamp(6px, 0.8vw, 12px);
+  }
+
+  .lt-view-group {
+    display: flex;
+    align-items: center;
+    background: rgba(5, 9, 18, 0.85);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    padding: 2px;
+    gap: 2px;
+  }
+
+  .lt-view-btn {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    font-family: var(--font-mono);
+    font-size: clamp(11px, 1.3vmin, 16px);
+    font-weight: 800;
+    padding: clamp(4px, 0.55vmin, 8px) clamp(8px, 1vw, 14px);
+    border-radius: 5px;
+    cursor: pointer;
+    transition: all 0.14s ease;
+    white-space: nowrap;
+  }
+
+  .lt-view-btn:hover {
+    color: var(--text-primary);
+    background: rgba(148, 163, 184, 0.14);
+  }
+
+  .lt-view-btn.active {
+    background: linear-gradient(135deg, #0284c7, #6366f1);
+    color: #fff;
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.35);
+  }
+
+  .lt-btn {
+    appearance: none;
+    border: 1px solid var(--border-strong);
+    background: linear-gradient(145deg, rgba(18, 26, 46, 0.96), rgba(9, 14, 26, 0.98));
+    color: var(--text-primary);
+    font-family: var(--font-mono);
+    font-size: clamp(11px, 1.3vmin, 16px);
+    font-weight: 800;
+    padding: clamp(5px, 0.65vmin, 9px) clamp(9px, 1.1vw, 15px);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: all 0.14s ease;
+    white-space: nowrap;
+  }
+
+  .lt-btn:hover {
+    border-color: var(--accent-cyan);
+    transform: translateY(-1px);
+  }
+
+  .lt-btn.wake-on {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.25), rgba(56, 189, 248, 0.18));
+    border-color: rgba(16, 185, 129, 0.65);
+    color: #6ee7b7;
+  }
+
+  .lt-btn.exit {
+    background: linear-gradient(145deg, rgba(17, 24, 39, 0.96), rgba(9, 13, 24, 0.98));
+    border-color: rgba(148, 163, 184, 0.38);
+    color: #e2e8f0;
+  }
+
+  .lt-btn.exit:hover {
+    border-color: var(--accent-cyan);
+    color: #ffffff;
+  }
+
+  /* Flex Stage — Zero Scrollbar Guaranteed */
+  .lt-stage {
+    flex: 1 1 auto;
+    min-height: 0;
+    min-width: 0;
+    overflow: hidden;
+    display: flex;
+    gap: clamp(6px, 0.9vmin, 12px);
+  }
+
+  /* MODE 1: COLUMNS (Tier 1 Left, Tier 2 Center, Tier 3 Right — Equal Width Columns) */
+  .lt-stage.mode-columns {
+    flex-direction: row;
+    align-items: stretch;
+  }
+
+  .lt-tier-col {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: clamp(4px, 0.65vmin, 9px);
+    padding: clamp(5px, 0.7vmin, 10px);
+    border-radius: var(--radius-md);
+    background: linear-gradient(180deg, rgba(10, 16, 30, 0.95), rgba(6, 10, 19, 0.98));
+    border: 1px solid var(--border-subtle);
+    overflow: hidden;
+  }
+
+  .lt-tier-col-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: clamp(4px, 0.5vmin, 7px) clamp(8px, 0.9vw, 12px);
+    border-radius: var(--radius-sm);
+    background: linear-gradient(90deg, rgba(18, 28, 48, 0.92), rgba(12, 18, 34, 0.92));
+    border-left: 4px solid var(--accent-cyan);
+    font-family: var(--font-mono);
+    font-size: clamp(12px, 1.55vmin, 21px);
+    font-weight: 900;
+    color: #f8fafc;
+    flex-shrink: 0;
+  }
+
+  .lt-regime-split {
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: clamp(4px, 0.6vmin, 8px);
+    overflow: hidden;
+  }
+
+  .lt-regime-block {
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: clamp(3px, 0.45vmin, 6px);
+    padding: clamp(4px, 0.55vmin, 8px);
+    border-radius: var(--radius-sm);
+    background: rgba(7, 11, 21, 0.86);
+    border: 1px solid rgba(148, 163, 184, 0.12);
+    overflow: hidden;
+  }
+
+  .lt-regime-label {
+    font-family: var(--font-mono);
+    font-size: clamp(10px, 1.2vmin, 16px);
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
+  .lt-regime-label.hv { color: #7dd3fc; }
+  .lt-regime-label.sv { color: #c7d2fe; }
+
+  .lt-cards-flex {
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: clamp(4px, 0.55vmin, 8px);
+    overflow: hidden;
+  }
+
+  /* Dark-mode cards with zero red/rose background tint */
+  .lt-card {
+    flex: 1 1 clamp(125px, 14vw, 220px);
+    min-width: 115px;
+    padding: clamp(5px, 0.7vmin, 10px) clamp(7px, 0.85vw, 12px);
+    border-radius: var(--radius-sm);
+    background: linear-gradient(145deg, rgba(16, 24, 42, 0.96), rgba(8, 13, 24, 0.99));
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: clamp(2px, 0.35vmin, 5px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+  }
+
+  .lt-card.hv { border-top: 2px solid var(--accent-cyan); }
+  .lt-card.sv { border-top: 2px solid var(--accent-indigo); }
+
+  .lt-card.lt-up, .lt-chip.lt-up, .lt-list-row.lt-up {
+    border-color: rgba(16, 185, 129, 0.38);
+    background: linear-gradient(150deg, rgba(11, 26, 34, 0.96), rgba(7, 13, 24, 0.99));
+    box-shadow: inset 0 0 0 1px rgba(16, 185, 129, 0.1), 0 4px 12px rgba(0, 0, 0, 0.55);
+  }
+
+  .lt-card.lt-down, .lt-chip.lt-down, .lt-list-row.lt-down {
+    border-color: rgba(129, 140, 248, 0.26);
+    background: linear-gradient(150deg, rgba(15, 22, 38, 0.96), rgba(7, 11, 21, 0.99));
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+  }
+
+  .lt-up-text { color: #34d399; }
+  .lt-down-text { color: #fb7185; }
+  .lt-chg-pair {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-weight: 900;
+  }
+
+  .lt-card-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .lt-sym {
+    font-family: var(--font-mono);
+    font-size: clamp(14px, 1.85vmin, 26px);
+    font-weight: 900;
+    color: #ffffff;
+    line-height: 1.05;
+  }
+
+  .lt-px {
+    font-family: var(--font-mono);
+    font-size: clamp(14px, 1.85vmin, 26px);
+    font-weight: 900;
+    color: var(--accent-cyan);
+    line-height: 1.05;
+  }
+
+  .lt-card-bot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    font-family: var(--font-mono);
+    font-size: clamp(11px, 1.35vmin, 18px);
+    font-weight: 800;
+    line-height: 1.1;
+  }
+
+  .lt-6m-ref {
+    color: var(--text-secondary);
+    font-size: clamp(10px, 1.15vmin, 15px);
+    font-weight: 700;
+  }
+
+  /* MODE 2: MATRIX (6 Section Flex Blocks in Responsive Wrap) */
+  .lt-stage.mode-matrix {
+    flex-wrap: wrap;
+    align-content: stretch;
+  }
+
+  .lt-matrix-sec {
+    flex: 1 1 calc(33.333% - 10px);
+    min-width: 240px;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: clamp(4px, 0.55vmin, 8px);
+    padding: clamp(5px, 0.7vmin, 10px);
+    border-radius: var(--radius-md);
+    background: linear-gradient(155deg, rgba(12, 19, 36, 0.96), rgba(6, 10, 19, 0.98));
+    border: 1px solid rgba(129, 140, 248, 0.22);
+    overflow: hidden;
+  }
+
+  .lt-matrix-hdr {
+    font-family: var(--font-mono);
+    font-size: clamp(12px, 1.45vmin, 20px);
+    font-weight: 900;
+    color: var(--accent-cyan);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+    padding-bottom: 3px;
+    flex-shrink: 0;
+  }
+
+  .lt-matrix-items {
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: clamp(4px, 0.5vmin, 7px);
+    overflow: hidden;
+  }
+
+  .lt-chip {
+    flex: 1 1 clamp(120px, 13vw, 190px);
+    padding: clamp(4px, 0.6vmin, 8px) clamp(6px, 0.8vw, 10px);
+    border-radius: 6px;
+    background: rgba(10, 16, 30, 0.95);
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .lt-chip-line1 {
+    display: flex;
+    justify-content: space-between;
+    gap: 6px;
+    font-family: var(--font-mono);
+    font-size: clamp(13px, 1.65vmin, 23px);
+    font-weight: 900;
+    line-height: 1.05;
+  }
+
+  .lt-chip-line2 {
+    display: flex;
+    justify-content: space-between;
+    gap: 6px;
+    font-family: var(--font-mono);
+    font-size: clamp(10px, 1.2vmin, 16px);
+    font-weight: 800;
+    line-height: 1.1;
+  }
+
+  /* MODE 3: LIST (High-Density Multi-Column Flex Tape Rows) */
+  .lt-stage.mode-list {
+    flex-wrap: wrap;
+    align-content: flex-start;
+  }
+
+  .lt-list-row {
+    flex: 1 1 calc(33.333% - 10px);
+    min-width: 240px;
+    padding: clamp(5px, 0.65vmin, 9px) clamp(8px, 1vw, 13px);
+    border-radius: 6px;
+    background: linear-gradient(90deg, rgba(13, 20, 38, 0.96), rgba(7, 11, 21, 0.98));
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-family: var(--font-mono);
+  }
+
+  .lt-list-left {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .lt-list-sym {
+    font-size: clamp(14px, 1.8vmin, 25px);
+    font-weight: 900;
+    color: #fff;
+  }
+
+  .lt-list-tier {
+    font-size: clamp(10px, 1.1vmin, 14px);
+    font-weight: 800;
+    color: var(--text-secondary);
+    white-space: nowrap;
+  }
+
+  .lt-list-right {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    white-space: nowrap;
+  }
+
+  .lt-list-px {
+    font-size: clamp(14px, 1.8vmin, 25px);
+    font-weight: 900;
+    color: var(--accent-cyan);
+  }
+
+  .lt-list-chg {
+    font-size: clamp(12px, 1.45vmin, 20px);
+    font-weight: 900;
+  }
+
+  /* Portrait / Narrow Screen Orientation Adjustments */
+  @media (max-aspect-ratio: 1/1), (max-width: 820px) {
+    .live-ticker-overlay {
+      padding: clamp(5px, 0.9vmin, 10px);
+      gap: clamp(5px, 0.8vmin, 10px);
+    }
+
+    .lt-stage.mode-columns {
+      flex-direction: column;
+    }
+
+    .lt-regime-split {
+      flex-direction: row;
+    }
+
+    .lt-sym, .lt-px {
+      font-size: clamp(14px, 2.3vmin, 24px);
+    }
+
+    .lt-card-bot {
+      font-size: clamp(11px, 1.75vmin, 18px);
+    }
+  }
+
+  /* ==========================================================================
+     7. MODALS & TOAST NOTIFICATIONS
+     ========================================================================== */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(2, 6, 23, 0.82);
+    backdrop-filter: blur(6px);
+    z-index: 250;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+
+  .modal-backdrop.open { display: flex; }
+
+  .modal-card {
+    background: var(--grad-panel);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    width: 100%;
+    max-width: 520px;
+    padding: 20px;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.88);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .modal-card h3 { font-size: 16px; font-weight: 700; }
+
+  .quick-add-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .quick-add-row .input-field {
+    flex: 1;
+    font-family: var(--font-mono);
+    font-size: 14px;
+    font-weight: 700;
+    text-transform: uppercase;
+    padding: 9px 12px;
+  }
+
+  .chip-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .quick-chip {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-secondary);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+
+  .quick-chip:hover {
+    color: var(--accent-cyan);
+    border-color: rgba(56, 189, 248, 0.45);
+  }
+
+  .auto-status-box {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    font-size: 11.5px;
+    color: var(--text-secondary);
+    line-height: 1.5;
+  }
+
+  .form-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .form-group {
+    flex: 1 1 calc(50% - 6px);
+    min-width: 180px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .form-group.full {
+    flex: 1 1 100%;
+  }
+
+  .form-group label {
+    font-size: 11px;
+    color: var(--text-secondary);
+    font-weight: 600;
+  }
+
+  .modal-actions {
+    display: flex;
+    flex: 1 1 100%;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-top: 6px;
+  }
+
+  .modal-actions-right {
+    display: flex;
+    gap: 8px;
+  }
+
+  .toast-container {
+    position: fixed;
+    bottom: 18px;
+    right: 18px;
+    z-index: 300;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: none;
+  }
+
+  .toast {
+    pointer-events: auto;
+    background: #131c2e;
+    border: 1px solid var(--border-strong);
+    border-left: 4px solid var(--accent-cyan);
+    color: var(--text-primary);
+    padding: 10px 14px;
+    border-radius: var(--radius-sm);
+    font-size: 12px;
+    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.65);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    animation: slideIn 0.2s ease;
+  }
+
+  .toast-undo-btn {
+    background: rgba(56, 189, 248, 0.18);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    color: var(--accent-cyan);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+
+  .toast-undo-btn:hover {
+    background: rgba(56, 189, 248, 0.28);
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+</style>
+</head>
+<body>
+
+  <!-- TOP COMMAND BAR -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">RV</div>
+      <div class="brand-title">
+        <h1>
+          RevV Alpha Tracker
+          <span id="feedStatusPill" class="status-pill sim">
+            <span class="status-dot"></span>
+            <span id="feedStatusText">CACHED / SIMULATED FEED</span>
+          </span>
+        </h1>
+        <div class="brand-subtitle">6-Month Market Losers (-50% Cohort) &bull; Volatility Regime &amp; Forward AI Strategy Analyzer</div>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <button class="btn btn-live" id="btnOpenLiveTicker" title="Launch Full-Screen Zero-Scrollbar Live Ticker (Shortcut: L)">
+        &#9635; Live Ticker Mode
+      </button>
+      <button class="btn btn-wake" id="btnWakeLock" title="Keep screen awake for Silk Browser or mobile displays">
+        &#9788; Wake Lock: OFF
+      </button>
+      <button class="btn btn-primary" id="btnSyncLive" title="Sync quotes now (auto-fetches every 15 minutes)">
+        &#8635; Sync Quotes
+      </button>
+      <button class="btn" id="btnOpenAddModal">+ Add Ticker</button>
+      <button class="btn" id="btnOpenApiModal">&#9881; Data Source &amp; Keys</button>
+    </div>
+  </header>
+
+  <!-- KPI SUMMARY RIBBON -->
+  <section class="kpi-ribbon" id="kpiRibbon">
+    <div class="kpi-card">
+      <span class="kpi-label">Fund Capacity</span>
+      <span class="kpi-value" id="kpiCount">34 / 50</span>
+      <span class="kpi-sub" id="kpiSubCount">Across 6 Volatility Tiers</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">Avg 6-Mo Return (%)</span>
+      <span class="kpi-value neg" id="kpiAvgPct">-51.4%</span>
+      <span class="kpi-sub">Equal-weighted cohort draw</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">Avg 6-Mo Delta ($)</span>
+      <span class="kpi-value neg" id="kpiAvgDollar">-$104.20</span>
+      <span class="kpi-sub">Mean per-share drawdown</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">Steepest Drawdown</span>
+      <span class="kpi-value neg" id="kpiWorst">AAOI (-69.3%)</span>
+      <span class="kpi-sub" id="kpiWorstSub">-$83.47 per share</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">Top AI Strategy Grade</span>
+      <span class="kpi-value cyan" id="kpiTopAi">NOW (89 / B+)</span>
+      <span class="kpi-sub">Autonomous Enterprise Agents</span>
+    </div>
+  </section>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="workspace">
+
+    <!-- LEFT PANEL: COMPLETE STOCK & INSTITUTIONAL PROFILE -->
+    <section class="panel" id="profilePanel">
+      <div class="panel-header">
+        <div class="panel-title-group">
+          <h2>Stock &amp; Institutional Fund Profile</h2>
+          <p>10-timeframe trajectory, 20-period SMA, AI strategy gauge &amp; ETF ownership.</p>
+        </div>
+        <div class="panel-header-actions">
+          <button class="btn" id="btnEditSelected">&#9998; Edit</button>
+          <button class="btn" id="btnRefreshSingle">&#8635; Refresh</button>
+        </div>
+      </div>
+      <div class="profile-body" id="profileBody"></div>
+    </section>
+
+    <!-- RIGHT PANEL: REVV ALPHA TRACKER MATRIX & SORTABLE WATCHLIST -->
+    <div class="right-stack">
+
+      <!-- FEATURED CHART: RevV Alpha Tracker -->
+      <section class="panel">
+        <div class="panel-header">
+          <div class="panel-title-group">
+            <h2>RevV Alpha Tracker &mdash; Price &amp; Drawdown Matrix</h2>
+            <p>Shows Stock Ticker, Current Price ($), Dollar Change ($), and Percentage Change (%). Click any bar to inspect.</p>
+          </div>
+          <select id="chartMetricMode" class="select-field" aria-label="Chart Display Mode">
+            <option value="pct">View: Percentage Change (%)</option>
+            <option value="dollar">View: Dollar Change ($)</option>
+            <option value="range">View: Before vs. Current Price ($)</option>
+          </select>
+        </div>
+
+        <div class="main-chart-wrap">
+          <canvas id="revvMainCanvas"></canvas>
+        </div>
+      </section>
+
+      <!-- FILTERABLE & SORTABLE WATCHLIST TABLE -->
+      <section class="panel">
+        <div class="panel-header">
+          <div class="panel-title-group">
+            <h2>Tracked Market Losers &amp; Volatility Regimes</h2>
+            <p>Full CRUD watchlist (max 50 tickers) with tier/regime filters, sorting, and localStorage persistence.</p>
+          </div>
+          <span class="status-pill sim" id="visibleCountBadge">34 Symbols</span>
+        </div>
+
+        <!-- TIER & REGIME FILTER TABS + SEARCH -->
+        <div class="filter-bar">
+          <div class="tabs" id="categoryTabs">
+            <button class="tab-btn active" data-filter="ALL">All (34)</button>
+            <button class="tab-btn" data-filter="T1">Tier 1 (&gt;$165)</button>
+            <button class="tab-btn" data-filter="T2">Tier 2 ($65-$160)</button>
+            <button class="tab-btn" data-filter="T3">Tier 3 ($5-$30)</button>
+            <button class="tab-btn" data-filter="HV">High Volatility</button>
+            <button class="tab-btn" data-filter="SV">Steady Downtrend</button>
+          </div>
+          <input type="text" id="searchInput" class="input-field" placeholder="Search ticker, company, sector..." />
+        </div>
+
+        <!-- ON-CLICK SORT PILLS & GROUPED/FLAT TOGGLE -->
+        <div class="sort-toolbar">
+          <div class="sort-pills" id="sortPillsBar">
+            <button class="sort-pill" data-sort-key="ticker">Ticker <span class="sort-arrow"></span></button>
+            <button class="sort-pill" data-sort-key="price">Price <span class="sort-arrow"></span></button>
+            <button class="sort-pill" data-sort-key="dollar">$ Chg <span class="sort-arrow"></span></button>
+            <button class="sort-pill active" data-sort-key="pct">% Chg <span class="sort-arrow">&#9650;</span></button>
+            <button class="sort-pill" data-sort-key="ai">AI Grade <span class="sort-arrow"></span></button>
+            <button class="sort-pill" data-sort-key="tier">Tier <span class="sort-arrow"></span></button>
+          </div>
+          <button class="group-toggle-btn" id="btnToggleGrouped">View: Flat Sorted List</button>
+        </div>
+
+        <div class="watchlist-scroll">
+          <table class="stock-table">
+            <thead>
+              <tr>
+                <th class="sortable" data-sort-key="ticker">Symbol <span class="sort-arrow"></span></th>
+                <th class="sortable" data-sort-key="tier">Tier / Regime <span class="sort-arrow"></span></th>
+                <th class="sortable" data-sort-key="before">6M Prior <span class="sort-arrow"></span></th>
+                <th class="sortable" data-sort-key="price">Current <span class="sort-arrow"></span></th>
+                <th class="sortable" data-sort-key="dollar">$ Chg <span class="sort-arrow"></span></th>
+                <th class="sortable sort-active" data-sort-key="pct">% Chg <span class="sort-arrow">&#9650;</span></th>
+                <th>6M Curve</th>
+                <th class="sortable" data-sort-key="ai">AI Grade <span class="sort-arrow"></span></th>
+                <th>CRUD</th>
+              </tr>
+            </thead>
+            <tbody id="watchlistBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- FULL-SCREEN ZERO-SCROLLBAR LIVE TICKER POP-OUT OVERLAY -->
+  <section class="live-ticker-overlay" id="liveTickerOverlay" aria-label="Full-Screen Live Ticker Mode">
+    <div class="lt-topbar">
+      <div class="lt-brand">
+        <span class="lt-pulse"></span>
+        <span class="lt-title">REVV LIVE TICKER // 6-CAT COMMAND</span>
+        <span class="lt-meta" id="ltStatusMeta">34/50 &bull; 15m Sync &bull; Next 15:00</span>
+        <span class="lt-meta" id="ltBreadthMeta"></span>
+        <div class="lt-fund-strip" id="ltFundOverview"></div>
+      </div>
+
+      <div class="lt-controls">
+        <div class="lt-view-group" id="ltViewSwitcher">
+          <button type="button" class="lt-view-btn active" data-lt-view="columns">Columns (T1|T2|T3)</button>
+          <button type="button" class="lt-view-btn" data-lt-view="matrix">Matrix (6 Sec)</button>
+          <button type="button" class="lt-view-btn" data-lt-view="list">List Tape</button>
+        </div>
+        <button type="button" class="lt-btn" id="ltWakeBtn">&#9788; Wake Lock: OFF</button>
+        <button type="button" class="lt-btn" id="ltSyncNowBtn">&#8635; Sync Now</button>
+        <button type="button" class="lt-btn exit" id="ltCloseBtn">&times; Exit (ESC)</button>
+      </div>
+    </div>
+
+    <div class="lt-stage mode-columns" id="ltStage"></div>
+  </section>
+
+  <!-- MODAL: CREATE NEW TICKER (AUTO-FETCH & CLASSIFY BY SYMBOL ONLY, CAP 50) -->
+  <div class="modal-backdrop" id="addModal">
+    <div class="modal-card">
+      <h3>Add Ticker Symbol <span id="addCapBadge" style="font-family:var(--font-mono); font-size:12px; color:var(--accent-cyan);">(34 / 50)</span></h3>
+      <p style="font-size:12px; color:var(--text-secondary);">
+        Fund cap is <strong>50 tickers max</strong>. Enter a ticker symbol to fetch market &amp; 6-month data, classify its price tier and volatility regime, and grade its forward AI strategy.
+      </p>
+      <form id="addTickerForm" style="display:flex; flex-direction:column; gap:12px;">
+        <div class="quick-add-row">
+          <input type="text" id="inpSymbol" class="input-field" placeholder="Ticker (e.g. NVDA, CRM, SNOW, PLTR)" required maxlength="10" autocomplete="off" />
+          <button type="submit" class="btn btn-primary" id="btnSubmitAdd">Fetch &amp; Add</button>
+        </div>
+
+        <div class="chip-strip" id="quickSymbolChips">
+          <button type="button" class="quick-chip" data-sym="NVDA">NVDA</button>
+          <button type="button" class="quick-chip" data-sym="CRM">CRM</button>
+          <button type="button" class="quick-chip" data-sym="SNOW">SNOW</button>
+          <button type="button" class="quick-chip" data-sym="PLTR">PLTR</button>
+          <button type="button" class="quick-chip" data-sym="ROKU">ROKU</button>
+          <button type="button" class="quick-chip" data-sym="RIVN">RIVN</button>
+          <button type="button" class="quick-chip" data-sym="DIS">DIS</button>
+        </div>
+
+        <div class="auto-status-box" id="addAutoStatus">
+          Ready to fetch market price, 6-month baseline, volatility regime, and AI strategy evaluation.
+        </div>
+
+        <div class="modal-actions">
+          <span></span>
+          <div class="modal-actions-right">
+            <button type="button" class="btn" id="btnCancelAdd">Cancel</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: UPDATE / EDIT EXISTING TICKER -->
+  <div class="modal-backdrop" id="editModal">
+    <div class="modal-card">
+      <h3>Update Ticker Record</h3>
+      <form id="editTickerForm" class="form-grid">
+        <input type="hidden" id="editOriginalTicker" />
+        <div class="form-group">
+          <label for="editSymbol">Ticker Symbol *</label>
+          <input type="text" id="editSymbol" class="input-field" required maxlength="10" />
+        </div>
+        <div class="form-group">
+          <label for="editCategory">Volatility &amp; Price Tier *</label>
+          <select id="editCategory" class="select-field">
+            <option value="T1_HV">Tier 1 (&gt;$165) High-Volatility</option>
+            <option value="T1_SV">Tier 1 (&gt;$165) Steady Downtrend</option>
+            <option value="T2_HV">Tier 2 ($65-$160) High-Volatility</option>
+            <option value="T2_SV">Tier 2 ($65-$160) Steady Downtrend</option>
+            <option value="T3_HV">Tier 3 ($5-$30) High-Volatility</option>
+            <option value="T3_SV">Tier 3 ($5-$30) Steady Downtrend</option>
+          </select>
+        </div>
+        <div class="form-group full">
+          <label for="editName">Company Name *</label>
+          <input type="text" id="editName" class="input-field" required />
+        </div>
+        <div class="form-group">
+          <label for="editBefore">6-Mo Prior Price ($) *</label>
+          <input type="number" step="0.01" min="0.01" id="editBefore" class="input-field" required />
+        </div>
+        <div class="form-group">
+          <label for="editCurrent">Current Price ($) *</label>
+          <input type="number" step="0.01" min="0.01" id="editCurrent" class="input-field" required />
+        </div>
+        <div class="form-group">
+          <label for="editSector">Sector</label>
+          <input type="text" id="editSector" class="input-field" />
+        </div>
+        <div class="form-group">
+          <label for="editAiScore">AI Strategy Score (0-100, blank = N/A)</label>
+          <input type="number" min="0" max="100" id="editAiScore" class="input-field" placeholder="N/A" />
+        </div>
+        <div class="form-group full">
+          <label for="editAiStrategy">Forward AI Strategy Summary</label>
+          <input type="text" id="editAiStrategy" class="input-field" />
+        </div>
+        <div class="form-group full">
+          <label for="editCatalyst">Downtrend / Market Catalyst</label>
+          <input type="text" id="editCatalyst" class="input-field" />
+        </div>
+        <div class="modal-actions full">
+          <button type="button" class="btn btn-danger" id="btnDeleteFromEdit">Delete Ticker</button>
+          <div class="modal-actions-right">
+            <button type="button" class="btn" id="btnCancelEdit">Cancel</button>
+            <button type="submit" class="btn btn-primary">Save Changes</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: DATA SOURCE & API KEYS -->
+  <div class="modal-backdrop" id="apiModal">
+    <div class="modal-card">
+      <h3>Data Source Cascade &amp; LocalStorage Settings</h3>
+      <p style="font-size: 12px; color: var(--text-secondary);">
+        Automatic quote sync runs every <strong>15 minutes</strong>. Cascade: (1) Finnhub API Key, (2) Alpha Vantage Key, (3) Yahoo Finance v8 via CORS proxies, (4) Cached / Deterministic Baseline Engine.
+      </p>
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="inpFinnhubKey">Finnhub API Key (Optional)</label>
+          <input type="text" id="inpFinnhubKey" class="input-field" placeholder="Finnhub token..." />
+        </div>
+        <div class="form-group">
+          <label for="inpAlphaVantageKey">Alpha Vantage Key (Optional)</label>
+          <input type="text" id="inpAlphaVantageKey" class="input-field" placeholder="Alpha Vantage key..." />
+        </div>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:4px;">
+        <button type="button" class="btn" id="btnExportJson">&#8681; Export JSON</button>
+        <button type="button" class="btn btn-danger" id="btnResetDefault">&#8634; Reset Defaults (34 Stocks)</button>
+      </div>
+      <div class="modal-actions">
+        <span></span>
+        <div class="modal-actions-right">
+          <button type="button" class="btn" id="btnCloseApi">Close</button>
+          <button type="button" class="btn btn-primary" id="btnSaveApi">Save Keys</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div class="toast-container" id="toastContainer"></div>
+
+<script>
+/**
+ * ============================================================================
+ * MODULE 1: MODULAR CONFIGURATION OBJECTS
+ * ============================================================================
+ */
+const APP_CONFIG = {
+  appName: "RevV Alpha Tracker",
+  storageKey: "revv_alpha_tracker_v6",
+  schemaVersion: 6,
+  maxTickers: 50,
+  autoSyncIntervalMs: 15 * 60 * 1000, // 15 minutes
+  api: {
+    yahooHosts: [
+      "https://query1.finance.yahoo.com/v8/finance/chart/",
+      "https://query2.finance.yahoo.com/v8/finance/chart/"
+    ],
+    corsProxies: [
+      (url) => `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`,
+      (url) => `https://corsproxy.io/?${encodeURIComponent(url)}`,
+      (url) => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(url)}`
+    ],
+    finnhubQuoteBase: "https://finnhub.io/api/v1/quote",
+    alphaVantageBase: "https://www.alphavantage.co/query",
+    requestTimeoutMs: 4000
+  },
+  palette: {
+    cyan: "#38bdf8",
+    indigo: "#818cf8",
+    emerald: "#10b981",
+    amber: "#f59e0b",
+    rose: "#f43f5e",
+    crimson: "#e11d48",
+    gridLine: "rgba(148, 163, 184, 0.10)",
+    axisText: "#94a3b8",
+    brightText: "#f1f5f9"
+  }
+};
+
+const TIMEFRAME_CONFIG = {
+  "1D":  { label: "Today", yahooRange: "1d",  yahooInterval: "5m",  days: 1,    points: 78 },
+  "5D":  { label: "5D",    yahooRange: "5d",  yahooInterval: "30m", days: 5,    points: 65 },
+  "1M":  { label: "1M",    yahooRange: "1mo", yahooInterval: "1d",  days: 30,   points: 22 },
+  "3M":  { label: "3M",    yahooRange: "3mo", yahooInterval: "1d",  days: 90,   points: 63 },
+  "6M":  { label: "6M",    yahooRange: "6mo", yahooInterval: "1d",  days: 180,  points: 90 },
+  "YTD": { label: "YTD",   yahooRange: "ytd", yahooInterval: "1d",  days: 340,  points: 110 },
+  "1Y":  { label: "1Y",    yahooRange: "1y",  yahooInterval: "1wk", days: 365,  points: 52 },
+  "3Y":  { label: "3Y",    yahooRange: "3y",  yahooInterval: "1wk", days: 1095, points: 78 },
+  "5Y":  { label: "5Y",    yahooRange: "5y",  yahooInterval: "1mo", days: 1825, points: 60 },
+  "MAX": { label: "MAX",   yahooRange: "max", yahooInterval: "3mo", days: 3650, points: 80 }
+};
+
+const TIER_CONFIG = {
+  T1_HV: { order: 1, group: "T1", label: "Tier 1 (>$165) High-Vol", short: "T1 High-Vol", tier: "Tier 1 (>$165)", regime: "High-Volatility" },
+  T1_SV: { order: 2, group: "T1", label: "Tier 1 (>$165) Steady", short: "T1 Steady", tier: "Tier 1 (>$165)", regime: "Steady Downtrend" },
+  T2_HV: { order: 3, group: "T2", label: "Tier 2 ($65-$160) High-Vol", short: "T2 High-Vol", tier: "Tier 2 ($65-$160)", regime: "High-Volatility" },
+  T2_SV: { order: 4, group: "T2", label: "Tier 2 ($65-$160) Steady", short: "T2 Steady", tier: "Tier 2 ($65-$160)", regime: "Steady Downtrend" },
+  T3_HV: { order: 5, group: "T3", label: "Tier 3 ($5-$30) High-Vol", short: "T3 High-Vol", tier: "Tier 3 ($5-$30)", regime: "High-Volatility" },
+  T3_SV: { order: 6, group: "T3", label: "Tier 3 ($5-$30) Steady", short: "T3 Steady", tier: "Tier 3 ($5-$30)", regime: "Steady Downtrend" }
+};
+
+/**
+ * ============================================================================
+ * MODULE 2: DEFAULT_WATCHLIST (All 34 Companies Across All 6 Tiers)
+ * ============================================================================
+ */
+const DEFAULT_WATCHLIST = [
+  {
+    ticker: "FICO", name: "Fair Isaac Corp.", sector: "Tech / Software", category: "T1_HV",
+    beforePrice: 1690.00, currentPrice: 653.46, marketCap: "$15.9B", pe: "24.8x", beta: 1.48, avgVol: "310K",
+    instOwnership: "87.4%", aiScore: 82, aiLetter: "B-",
+    aiStrategy: "Enterprise decision management, focused foundation models, and explainable AI governance for regulated financial workflows.",
+    funds: ["VTI (Vanguard Total)", "IWF (Russell 1000 Growth)", "IGV (Expanded Tech-Software)"],
+    catalyst: "Single-day -26.5% gap down on mortgage credit scoring competition mixed with sharp +5% relief bounces."
+  },
+  {
+    ticker: "COIN", name: "Coinbase Global", sector: "Financials / Crypto", category: "T1_HV",
+    beforePrice: 226.14, currentPrice: 91.32, marketCap: "$22.8B", pe: "19.2x", beta: 2.85, avgVol: "11.4M",
+    instOwnership: "68.2%", aiScore: 74, aiLetter: "C",
+    aiStrategy: "Autonomous agentic systems and programmable onchain microtransaction settlement rails alongside core crypto infrastructure.",
+    funds: ["ARKK (ARK Innovation)", "BITQ (Bitwise Crypto Innovators)", "VTI (Vanguard Total)"],
+    catalyst: "Extreme crypto beta; double-digit single-day sell-offs tied directly to Bitcoin and retail trading volume swings."
+  },
+  {
+    ticker: "RDDT", name: "Reddit, Inc.", sector: "Comm. Services", category: "T1_HV",
+    beforePrice: 229.87, currentPrice: 97.39, marketCap: "$17.1B", pe: "41.5x", beta: 2.15, avgVol: "4.8M",
+    instOwnership: "71.9%", aiScore: 76, aiLetter: "C",
+    aiStrategy: "Monetizing community corpus via AI data licensing while scaling AI-driven ad targeting and platform relevance.",
+    funds: ["SOCL (Global X Social Media)", "VBK (Vanguard Small-Cap Growth)", "IWP (Russell Midcap Growth)"],
+    catalyst: "High-beta social/ad momentum reversals; steep multi-week sell-offs from ~$230 highs."
+  },
+  {
+    ticker: "APP", name: "AppLovin Corp.", sector: "Tech / AdTech", category: "T1_HV",
+    beforePrice: 738.01, currentPrice: 427.82, marketCap: "$144.2B", pe: "34.0x", beta: 2.32, avgVol: "5.2M",
+    instOwnership: "79.5%", aiScore: 84, aiLetter: "B",
+    aiStrategy: "Scaling high-margin AI advertising optimization engines (AXON) while navigating regulatory scrutiny and market skepticism.",
+    funds: ["QQQ (Invesco QQQ)", "IGV (Software ETF)", "VUG (Vanguard Growth)"],
+    catalyst: "Violent trading swings between $738 highs and $225 lows amid ad-tech and AI model scrutiny."
+  },
+  {
+    ticker: "AXON", name: "Axon Enterprise", sector: "Industrials / Tech", category: "T1_HV",
+    beforePrice: 665.07, currentPrice: 351.44, marketCap: "$26.8B", pe: "48.6x", beta: 1.54, avgVol: "890K",
+    instOwnership: "84.1%", aiScore: 88, aiLetter: "B+",
+    aiStrategy: "Embedding AI across public safety via body-cam detection, automated incident summarization, evidence search, and field assistance.",
+    funds: ["ITA (U.S. Aerospace & Defense)", "IWP (Russell Midcap Growth)", "VTI (Vanguard Total)"],
+    catalyst: "Wide $289-$665 trading range with sharp post-earnings multiple repricing."
+  },
+  {
+    ticker: "ORCL", name: "Oracle Corp.", sector: "Enterprise Tech", category: "T1_HV",
+    beforePrice: 170.00, currentPrice: 97.52, marketCap: "$271.5B", pe: "16.4x", beta: 1.42, avgVol: "12.6M",
+    instOwnership: "44.8%", aiScore: 85, aiLetter: "B",
+    aiStrategy: "Expanding OCI AI infrastructure, OpenAI integrations, and enterprise AI cost/spending governance tools amid heavy capex scrutiny.",
+    funds: ["SPY (SPDR S&P 500)", "XLK (Technology Select Sector)", "VGT (Vanguard Info Tech)"],
+    catalyst: "AI capex return skepticism triggered near-10% single-session drops despite cloud backlog growth."
+  },
+  {
+    ticker: "INTU", name: "Intuit Inc.", sector: "Tech / FinTech", category: "T1_SV",
+    beforePrice: 662.42, currentPrice: 276.65, marketCap: "$77.4B", pe: "15.8x", beta: 1.08, avgVol: "2.1M",
+    instOwnership: "86.7%", aiScore: 81, aiLetter: "B-",
+    aiStrategy: "Blending AI-assisted tax and financial intelligence with human-assisted full-service workflows for consumers and SMBs.",
+    funds: ["QQQ (Invesco QQQ)", "IGV (Software ETF)", "VGT (Vanguard Info Tech)"],
+    catalyst: "Persistent, steady multiple compression as seat-based enterprise/SMB software valuations reset lower."
+  },
+  {
+    ticker: "PODD", name: "Insulet Corp.", sector: "Healthcare", category: "T1_SV",
+    beforePrice: 284.24, currentPrice: 133.11, marketCap: "$9.3B", pe: "29.4x", beta: 0.94, avgVol: "780K",
+    instOwnership: "94.2%", aiScore: null, aiLetter: "N/A",
+    aiStrategy: "No info available on a distinct standalone forward AI strategy beyond automated insulin delivery systems.",
+    funds: ["XLV (Health Care Select Sector)", "IHI (U.S. Medical Devices)", "VTI (Vanguard Total)"],
+    catalyst: "Methodical multi-month downward channel from the high-$280s into the $130s without violent relief spikes."
+  },
+  {
+    ticker: "LULU", name: "Lululemon Athletica", sector: "Consumer Cyclical", category: "T1_SV",
+    beforePrice: 207.81, currentPrice: 102.56, marketCap: "$12.6B", pe: "8.9x", beta: 1.05, avgVol: "3.4M",
+    instOwnership: "85.6%", aiScore: 73, aiLetter: "C",
+    aiStrategy: "Applying AI to customer service, ad optimization/ROAS, and supply-chain/go-to-market efficiency in digital retail.",
+    funds: ["XLY (Consumer Discretionary)", "VCR (Vanguard Consumer Disc.)", "IWB (Russell 1000)"],
+    catalyst: "Stair-step valuation slide from $200+ down to ~$102 on softening North American retail comps."
+  },
+  {
+    ticker: "ADBE", name: "Adobe Inc.", sector: "Tech / Software", category: "T1_SV",
+    beforePrice: 594.00, currentPrice: 345.00, marketCap: "$151.0B", pe: "17.5x", beta: 1.12, avgVol: "3.9M",
+    instOwnership: "84.9%", aiScore: 80, aiLetter: "B-",
+    aiStrategy: "Deploying generative and agentic AI across content supply chains, personalization, and enterprise creative workflow automation.",
+    funds: ["QQQ (Invesco QQQ)", "IGV (Software ETF)", "XLK (Technology Select Sector)"],
+    catalyst: "Gradual, persistent multiple bleed due to generative AI creative competition concerns."
+  },
+  {
+    ticker: "NOW", name: "ServiceNow", sector: "Enterprise Tech", category: "T1_SV",
+    beforePrice: 190.00, currentPrice: 108.87, marketCap: "$112.4B", pe: "31.2x", beta: 1.04, avgVol: "2.3M",
+    instOwnership: "88.3%", aiScore: 89, aiLetter: "B+",
+    aiStrategy: "Orchestrating autonomous multi-step AI agents, human-AI workflow collaboration, and enterprise AI control towers.",
+    funds: ["SPY (SPDR S&P 500)", "IGV (Software ETF)", "VGT (Vanguard Info Tech)"],
+    catalyst: "Pulled down steadily alongside broader B2B enterprise SaaS valuation compression."
+  },
+  {
+    ticker: "HOOD", name: "Robinhood Markets", sector: "Financials", category: "T2_HV",
+    beforePrice: 90.00, currentPrice: 45.00, marketCap: "$39.8B", pe: "22.1x", beta: 2.45, avgVol: "24.5M",
+    instOwnership: "64.1%", aiScore: 75, aiLetter: "C",
+    aiStrategy: "Framing AI around fraud detection, risk controls, operational efficiency, and data-driven investment tools within regulatory guardrails.",
+    funds: ["ARKF (ARK Fintech Innovation)", "IWP (Russell Midcap Growth)", "VTI (Vanguard Total)"],
+    catalyst: "Extreme beta tied to retail options and crypto trading volume spikes with violent multi-week bounces."
+  },
+  {
+    ticker: "AAOI", name: "Applied Optoelectronics", sector: "Technology", category: "T2_HV",
+    beforePrice: 120.49, currentPrice: 37.02, marketCap: "$1.8B", pe: "N/A", beta: 2.74, avgVol: "6.1M",
+    instOwnership: "61.5%", aiScore: 83, aiLetter: "B-",
+    aiStrategy: "Capturing AI data-center bandwidth demand via high-speed optical transceivers and hyperscale laser supply agreements.",
+    funds: ["IWM (iShares Russell 2000)", "PSI (Invesco Semiconductors)", "VTI (Vanguard Total)"],
+    catalyst: "Huge AI optical networking spikes followed by violent high-volume collapses (-69.3%)."
+  },
+  {
+    ticker: "SNDK", name: "SanDisk Corp.", sector: "Tech / Memory", category: "T2_HV",
+    beforePrice: 153.35, currentPrice: 73.61, marketCap: "$10.7B", pe: "12.4x", beta: 1.95, avgVol: "5.4M",
+    instOwnership: "76.8%", aiScore: 78, aiLetter: "C+",
+    aiStrategy: "Developing high-capacity NAND flash storage and memory architectures tailored for AI inference workloads.",
+    funds: ["SOXX (iShares Semiconductor)", "SMH (VanEck Semiconductor)", "VGT (Vanguard Info Tech)"],
+    catalyst: "Plunged ~37% in a single month after sharp mid-year memory-cycle swings."
+  },
+  {
+    ticker: "SNEX", name: "StoneX Group", sector: "Financials", category: "T2_HV",
+    beforePrice: 106.31, currentPrice: 36.23, marketCap: "$1.7B", pe: "7.8x", beta: 1.62, avgVol: "420K",
+    instOwnership: "78.4%", aiScore: 70, aiLetter: "C-",
+    aiStrategy: "Leveraging AI-driven trading analytics and capital-markets execution tools while broadening institutional coverage.",
+    funds: ["IWM (iShares Russell 2000)", "KCE (SPDR S&P Capital Markets)", "VBR (Vanguard Small-Cap Value)"],
+    catalyst: "Jagged downward repricing with wide weekly trading ranges across global clearing operations."
+  },
+  {
+    ticker: "KTOS", name: "Kratos Defense", sector: "Industrials", category: "T2_HV",
+    beforePrice: 88.96, currentPrice: 33.50, marketCap: "$5.1B", pe: "44.0x", beta: 1.71, avgVol: "2.9M",
+    instOwnership: "75.2%", aiScore: 79, aiLetter: "C+",
+    aiStrategy: "Advancing defense AI for autonomous unmanned system orchestration, sensor fusion, and tactical mission intelligence.",
+    funds: ["ITA (U.S. Aerospace & Defense)", "XAR (SPDR S&P Aerospace)", "ROBO (ROBO Global Robotics)"],
+    catalyst: "Defense contract headlines triggered sharp upward pops that repeatedly sold off into lower lows."
+  },
+  {
+    ticker: "BROS", name: "Dutch Bros Inc.", sector: "Consumer / Retail", category: "T2_HV",
+    beforePrice: 74.02, currentPrice: 35.80, marketCap: "$5.8B", pe: "49.5x", beta: 1.68, avgVol: "3.7M",
+    instOwnership: "81.0%", aiScore: null, aiLetter: "N/A",
+    aiStrategy: "No info available on a proprietary forward AI strategy from the company.",
+    funds: ["IWO (Russell 2000 Growth)", "XLY (Consumer Discretionary)", "VBK (Vanguard Small-Cap Growth)"],
+    catalyst: "Sharp post-earnings swings as aggressive store expansion clashed with slowing same-store traffic."
+  },
+  {
+    ticker: "FSLR", name: "First Solar", sector: "Energy / Tech", category: "T2_HV",
+    beforePrice: 147.50, currentPrice: 86.43, marketCap: "$9.3B", pe: "7.2x", beta: 1.79, avgVol: "3.1M",
+    instOwnership: "89.1%", aiScore: 81, aiLetter: "B-",
+    aiStrategy: "Capitalizing on surging AI data-center electricity demand through long-term utility-scale solar manufacturing contracts.",
+    funds: ["TAN (Invesco Solar)", "ICLN (iShares Global Clean Energy)", "SPY (SPDR S&P 500)"],
+    catalyst: "High intraday swings tied to renewable energy policy shifts and interest-rate expectations."
+  },
+  {
+    ticker: "FIS", name: "Fidelity Nat'l Info", sector: "FinTech", category: "T2_SV",
+    beforePrice: 66.46, currentPrice: 26.39, marketCap: "$14.1B", pe: "6.4x", beta: 0.92, avgVol: "4.6M",
+    instOwnership: "91.4%", aiScore: 77, aiLetter: "C+",
+    aiStrategy: "Embedding agentic workflows into core banking, payments, receivables, fraud/risk controls, and financial AI governance.",
+    funds: ["XLF (Financial Select Sector)", "VFH (Vanguard Financials)", "SPY (SPDR S&P 500)"],
+    catalyst: "Steep guidance reset followed by a flat, low-volatility grind near $26."
+  },
+  {
+    ticker: "BSX", name: "Boston Scientific", sector: "Healthcare", category: "T2_SV",
+    beforePrice: 95.35, currentPrice: 44.97, marketCap: "$66.2B", pe: "18.1x", beta: 0.78, avgVol: "8.2M",
+    instOwnership: "90.6%", aiScore: null, aiLetter: "N/A",
+    aiStrategy: "No info available on a distinct standalone forward AI strategy amid operational and segment headwinds.",
+    funds: ["XLV (Health Care Select Sector)", "IHI (U.S. Medical Devices)", "SPY (SPDR S&P 500)"],
+    catalyst: "Three sequential guidance cuts reset valuation, locking shares into a tight $42-$48 drift."
+  },
+  {
+    ticker: "CSGP", name: "CoStar Group", sector: "Real Estate Tech", category: "T2_SV",
+    beforePrice: 67.24, currentPrice: 33.43, marketCap: "$13.7B", pe: "32.5x", beta: 0.89, avgVol: "3.5M",
+    instOwnership: "93.8%", aiScore: 76, aiLetter: "C",
+    aiStrategy: "Deploying AI across commercial and residential real estate marketplaces and property analytics for platform efficiency.",
+    funds: ["XLRE (Real Estate Select Sector)", "VNQ (Vanguard Real Estate)", "SPY (SPDR S&P 500)"],
+    catalyst: "Methodical erosion from the upper $60s to the low $30s with minimal counter-trend rallies."
+  },
+  {
+    ticker: "APTV", name: "Aptiv PLC", sector: "Auto Tech", category: "T2_SV",
+    beforePrice: 82.50, currentPrice: 41.25, marketCap: "$9.7B", pe: "6.8x", beta: 1.14, avgVol: "3.1M",
+    instOwnership: "92.1%", aiScore: 78, aiLetter: "C+",
+    aiStrategy: "Developing AI/ML perception, edge compute, and sensor-fusion software architectures for automated driving and SDVs.",
+    funds: ["CARZ (First Trust Future Mobility)", "XLY (Consumer Discretionary)", "SPY (SPDR S&P 500)"],
+    catalyst: "Stair-step grind lower driven by global EV production cuts and auto supplier margin headwinds."
+  },
+  {
+    ticker: "TPB", name: "Turning Point Brands", sector: "Consumer Staples", category: "T2_SV",
+    beforePrice: 90.60, currentPrice: 46.16, marketCap: "$830M", pe: "13.2x", beta: 0.76, avgVol: "240K",
+    instOwnership: "77.9%", aiScore: null, aiLetter: "N/A",
+    aiStrategy: "No info available on a defined forward AI strategy; focused on retail distribution and oral nicotine brand marketing.",
+    funds: ["IWM (iShares Russell 2000)", "VBR (Vanguard Small-Cap Value)", "XLP (Consumer Staples)"],
+    catalyst: "Quiet, low-beta downward drift from ~$90 to mid-$40s without sharp volatility spikes."
+  },
+  {
+    ticker: "ALB", name: "Albemarle Corp.", sector: "Materials / Lithium", category: "T2_SV",
+    beforePrice: 158.20, currentPrice: 83.15, marketCap: "$9.8B", pe: "N/A", beta: 1.22, avgVol: "2.8M",
+    instOwnership: "84.5%", aiScore: 68, aiLetter: "D+",
+    aiStrategy: "Integrating AI into internal operations, enterprise tools, and compliance/risk governance within a traditional materials business.",
+    funds: ["LIT (Global X Lithium & Battery)", "XLB (Materials Select Sector)", "VAW (Vanguard Materials)"],
+    catalyst: "Long, steady multi-month commodity compression tracking depressed lithium carbonate pricing."
+  },
+  {
+    ticker: "NKE", name: "Nike, Inc.", sector: "Consumer Cyclical", category: "T2_SV",
+    beforePrice: 69.14, currentPrice: 35.36, marketCap: "$52.7B", pe: "16.9x", beta: 0.96, avgVol: "14.2M",
+    instOwnership: "82.4%", aiScore: null, aiLetter: "N/A",
+    aiStrategy: "No info available on a distinct standalone forward AI strategy in current disclosures.",
+    funds: ["DIA (SPDR Dow Jones Industrial)", "XLY (Consumer Discretionary)", "SPY (SPDR S&P 500)"],
+    catalyst: "Persistent, low-volatility erosion from ~$69 highs down to the mid-$30s amid multi-quarter turnaround drag."
+  },
+  {
+    ticker: "WLK", name: "Westlake Corp.", sector: "Materials / Chem", category: "T2_SV",
+    beforePrice: 87.27, currentPrice: 60.93, marketCap: "$7.8B", pe: "14.5x", beta: 0.91, avgVol: "690K",
+    instOwnership: "31.2%", aiScore: null, aiLetter: "N/A",
+    aiStrategy: "No info available on a defined forward AI strategy.",
+    funds: ["XLB (Materials Select Sector)", "VAW (Vanguard Materials)", "IWR (Russell Midcap)"],
+    catalyst: "Steady cyclical industrial and petrochemical margin compression without sharp upward spikes."
+  },
+  {
+    ticker: "XIFR", name: "XPLR Infrastructure", sector: "Energy / Renewables", category: "T3_HV",
+    beforePrice: 12.20, currentPrice: 6.47, marketCap: "$610M", pe: "N/A", beta: 1.88, avgVol: "1.9M",
+    instOwnership: "67.3%", aiScore: null, aiLetter: "N/A",
+    aiStrategy: "No info available on a defined forward AI strategy.",
+    funds: ["ICLN (Global Clean Energy)", "PBW (WilderHill Clean Energy)", "IWM (Russell 2000)"],
+    catalyst: "Distribution/yield shock triggered sharp single-week drops mixed with volatile dead-cat bounces."
+  },
+  {
+    ticker: "BBOT", name: "BridgeBio Oncology", sector: "Biotech", category: "T3_HV",
+    beforePrice: 5.50, currentPrice: 1.66, marketCap: "$290M", pe: "N/A", beta: 2.40, avgVol: "1.4M",
+    instOwnership: "54.8%", aiScore: null, aiLetter: "N/A",
+    aiStrategy: "No info available on a defined forward AI strategy; focused on clinical oncology drug trials.",
+    funds: ["XBI (SPDR S&P Biotech)", "IBB (iShares Biotechnology)", "IWM (Russell 2000)"],
+    catalyst: "Binary clinical trial risk; extreme single-session gaps (-29%) typical of clinical-stage oncology."
+  },
+  {
+    ticker: "STEM", name: "Stem, Inc.", sector: "Clean Energy / AI", category: "T3_HV",
+    beforePrice: 13.50, currentPrice: 6.08, marketCap: "$110M", pe: "N/A", beta: 2.55, avgVol: "2.2M",
+    instOwnership: "48.1%", aiScore: null, aiLetter: "N/A",
+    aiStrategy: "No info available on a defined forward AI strategy beyond legacy clean-energy software restructuring.",
+    funds: ["PBW (WilderHill Clean Energy)", "TAN (Invesco Solar)", "VTI (Vanguard Total)"],
+    catalyst: "Frequent 10%+ intraday swings on liquidity, restructuring, and cash-burn headlines."
+  },
+  {
+    ticker: "PLUG", name: "Plug Power", sector: "Clean Energy", category: "T3_HV",
+    beforePrice: 7.00, currentPrice: 3.15, marketCap: "$2.8B", pe: "N/A", beta: 2.38, avgVol: "38.5M",
+    instOwnership: "42.6%", aiScore: null, aiLetter: "N/A",
+    aiStrategy: "No info available on a defined forward AI strategy.",
+    funds: ["ICLN (Global Clean Energy)", "HYDR (Global X Hydrogen)", "VTI (Vanguard Total)"],
+    catalyst: "High-beta retail short-covering rallies repeatedly crushed by steady equity dilution."
+  },
+  {
+    ticker: "LCID", name: "Lucid Group", sector: "EV / Auto", category: "T3_HV",
+    beforePrice: 6.50, currentPrice: 3.12, marketCap: "$7.9B", pe: "N/A", beta: 2.12, avgVol: "41.0M",
+    instOwnership: "72.0%", aiScore: null, aiLetter: "N/A",
+    aiStrategy: "No info available on a defined forward AI strategy.",
+    funds: ["DRIV (Autonomous & EV ETF)", "IDRV (Self-Driving EV & Tech)", "VTI (Vanguard Total)"],
+    catalyst: "Brief production/partnership pops followed by heavy multi-week sell-offs."
+  },
+  {
+    ticker: "SKYD", name: "Skydance Corp.", sector: "Media / Ent.", category: "T3_SV",
+    beforePrice: 13.40, currentPrice: 6.41, marketCap: "$4.5B", pe: "15.1x", beta: 1.09, avgVol: "5.8M",
+    instOwnership: "63.4%", aiScore: 69, aiLetter: "D+",
+    aiStrategy: "Expanding internal AI workflows and AI coding tools for operational efficiency post-restructuring.",
+    funds: ["XLC (Comm. Services Select)", "VOX (Vanguard Comm. Services)", "IWR (Russell Midcap)"],
+    catalyst: "Grinding, methodical decline from ~$13.40 to ~$6.41 with low intraday bounce."
+  },
+  {
+    ticker: "WBD", name: "Warner Bros. Discovery", sector: "Media / Ent.", category: "T3_SV",
+    beforePrice: 13.00, currentPrice: 6.76, marketCap: "$16.6B", pe: "N/A", beta: 1.18, avgVol: "26.4M",
+    instOwnership: "61.9%", aiScore: 75, aiLetter: "C",
+    aiStrategy: "Scaling generative AI pilots into production for metadata tagging, localization, and marketing workflows with governance.",
+    funds: ["XLC (Comm. Services Select)", "SPY (SPDR S&P 500)", "VOX (Vanguard Comm. Services)"],
+    catalyst: "Slow, heavy multi-month erosion pressured by linear cord-cutting and leverage."
+  },
+  {
+    ticker: "VFC", name: "VF Corporation", sector: "Consumer Apparel", category: "T3_SV",
+    beforePrice: 23.50, currentPrice: 12.22, marketCap: "$4.8B", pe: "14.8x", beta: 1.15, avgVol: "7.1M",
+    instOwnership: "83.7%", aiScore: null, aiLetter: "N/A",
+    aiStrategy: "No info available on a defined forward AI strategy.",
+    funds: ["XLY (Consumer Discretionary)", "IWR (Russell Midcap)", "VBR (Vanguard Small-Cap Value)"],
+    catalyst: "Gradual stair-step decline as wholesale apparel demand remained sluggish."
+  },
+  {
+    ticker: "AAL", name: "American Airlines", sector: "Industrials / Airlines", category: "T3_SV",
+    beforePrice: 19.00, currentPrice: 10.07, marketCap: "$6.6B", pe: "6.1x", beta: 1.19, avgVol: "31.2M",
+    instOwnership: "56.4%", aiScore: null, aiLetter: "N/A",
+    aiStrategy: "No info available on a defined forward AI strategy.",
+    funds: ["JETS (U.S. Global Jets)", "XTN (SPDR S&P Transportation)", "IWR (Russell Midcap)"],
+    catalyst: "Steady downward margin squeeze pressured by fuel and labor cost headwinds."
+  }
+];
+
+/**
+ * ============================================================================
+ * MODULE 3: TickerClassifier (Automatic Tier, Volatility & AI Strategy Grading)
+ * ============================================================================
+ */
+const TickerClassifier = {
+  KNOWN_PROFILES: {
+    NVDA: {
+      name: "NVIDIA Corp.", sector: "Semiconductors / AI",
+      aiScore: 94, aiLetter: "A",
+      aiStrategy: "Full-stack AI compute leadership across Blackwell/Rubin GPUs, CUDA software moat, networking, and enterprise/sovereign AI factories.",
+      funds: ["NVDA Core / SPY", "SOXX (iShares Semiconductor)", "SMH (VanEck Semiconductor)"],
+      catalyst: "High-beta AI capex and valuation cycle swings around hyperscaler buildouts."
+    },
+    CRM: {
+      name: "Salesforce, Inc.", sector: "Enterprise SaaS",
+      aiScore: 84, aiLetter: "B",
+      aiStrategy: "Agentforce autonomous enterprise agents integrated with Data Cloud and CRM workflows amid seat-based pricing debate.",
+      funds: ["SPY (SPDR S&P 500)", "IGV (Software ETF)", "XLK (Technology Select Sector)"],
+      catalyst: "Multiple reset and AI monetization pacing across enterprise CRM seats."
+    },
+    SNOW: {
+      name: "Snowflake Inc.", sector: "Cloud Data / AI",
+      aiScore: 82, aiLetter: "B-",
+      aiStrategy: "Positioning Cortex AI and governed enterprise data clouds as the foundation for custom AI agents and analytics.",
+      funds: ["IGV (Software ETF)", "WCLD (WisdomTree Cloud)", "IWP (Russell Midcap Growth)"],
+      catalyst: "Consumption-based cloud optimization and AI workload ramp timing."
+    },
+    PLTR: {
+      name: "Palantir Technologies", sector: "Defense & Enterprise AI",
+      aiScore: 87, aiLetter: "B+",
+      aiStrategy: "Scaling AIP (Artificial Intelligence Platform) bootcamps and ontology workflows across defense and commercial operations.",
+      funds: ["QQQ (Invesco QQQ)", "IGV (Software ETF)", "ITA (Aerospace & Defense)"],
+      catalyst: "High-multiple re-rating sensitivity and contract timing swings."
+    },
+    ROKU: {
+      name: "Roku, Inc.", sector: "Streaming / AdTech",
+      aiScore: 72, aiLetter: "C-",
+      aiStrategy: "Using machine learning for connected-TV ad targeting, home-screen recommendations, and ad-demand monetization.",
+      funds: ["IWP (Russell Midcap Growth)", "XLC (Comm. Services Select)", "VTI (Vanguard Total)"],
+      catalyst: "Connected-TV ad market volatility and margin discipline."
+    },
+    RIVN: {
+      name: "Rivian Automotive", sector: "EV / Mobility",
+      aiScore: null, aiLetter: "N/A",
+      aiStrategy: "No info available on a distinct standalone forward AI strategy beyond vehicle autonomy/software architecture.",
+      funds: ["DRIV (Autonomous & EV ETF)", "XLY (Consumer Discretionary)", "VTI (Vanguard Total)"],
+      catalyst: "EV demand sensitivity, margin path, and capital-efficiency milestones."
+    },
+    DIS: {
+      name: "Walt Disney Co.", sector: "Media / Entertainment",
+      aiScore: 74, aiLetter: "C",
+      aiStrategy: "Applying AI and workflow automation across studio production, theme-park operations, and streaming personalization.",
+      funds: ["DIA (SPDR Dow Jones Industrial)", "XLC (Comm. Services Select)", "SPY (SPDR S&P 500)"],
+      catalyst: "Linear TV decline vs. streaming profitability and parks demand."
+    }
+  },
+
+  detectHighVolatility(beforePrice, currentPrice, history = []) {
+    if (Array.isArray(history) && history.length >= 6) {
+      let maxSwing = 0;
+      for (let i = 1; i < history.length; i++) {
+        const prev = history[i - 1].price;
+        if (prev > 0) {
+          const swing = Math.abs(history[i].price - prev) / prev;
+          if (swing > maxSwing) maxSwing = swing;
+        }
+      }
+      return maxSwing >= 0.045;
+    }
+    const ratio = currentPrice / Math.max(0.01, beforePrice);
+    return ratio < 0.42 || ratio > 0.65;
+  },
+
+  classifyCategory(beforePrice, currentPrice, history = []) {
+    const referencePrice = Math.max(beforePrice, currentPrice);
+    const isHV = this.detectHighVolatility(beforePrice, currentPrice, history);
+    const suffix = isHV ? "_HV" : "_SV";
+
+    if (referencePrice > 165) return "T1" + suffix;
+    if (referencePrice >= 65) return "T2" + suffix;
+    if (referencePrice >= 5) return "T3" + suffix;
+    return (currentPrice > 65 ? "T2" : "T3") + suffix;
+  },
+
+  buildProfileFromMarketData(rawSymbol, marketQuote) {
+    const ticker = rawSymbol.trim().toUpperCase();
+    const known = this.KNOWN_PROFILES[ticker] || null;
+    const history = Array.isArray(marketQuote.history) ? marketQuote.history : [];
+
+    const currentPrice = Number(
+      (marketQuote.currentPrice && marketQuote.currentPrice > 0
+        ? marketQuote.currentPrice
+        : (known ? 88.40 : 54.20)).toFixed(2)
+    );
+
+    const beforePrice = Number(
+      (marketQuote.beforePrice && marketQuote.beforePrice > 0
+        ? marketQuote.beforePrice
+        : (currentPrice * 1.95)).toFixed(2)
+    );
+
+    const category = this.classifyCategory(beforePrice, currentPrice, history);
+    const isHV = category.endsWith("_HV");
+
+    return {
+      ticker,
+      name: known ? known.name : `${ticker} Corp.`,
+      sector: known ? known.sector : "Public Equity",
+      category,
+      beforePrice,
+      currentPrice,
+      marketCap: "Fetched",
+      pe: "N/A",
+      beta: isHV ? 1.85 : 0.96,
+      instOwnership: "75.0%",
+      avgVol: "N/A",
+      aiScore: known ? known.aiScore : null,
+      aiLetter: known ? known.aiLetter : "N/A",
+      aiStrategy: known ? known.aiStrategy : "No info available on a defined forward AI strategy.",
+      funds: known ? known.funds : ["VTI (Vanguard Total)", "SPY (S&P 500)"],
+      catalyst: known ? known.catalyst : "Auto-classified by price tier, historical swing amplitude, and 6-month drawdown.",
+      tfHistory: history.length >= 6 ? { "6M": history } : undefined
+    };
+  }
+};
+
+/**
+ * ============================================================================
+ * MODULE 4: CurveGenerator (Deterministic Multi-Timeframe Engine)
+ * ============================================================================
+ */
+const CurveGenerator = {
+  hashSeed(str) {
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return () => {
+      h += h << 13; h ^= h >>> 7;
+      h += h << 3;  h ^= h >>> 17;
+      h += h << 5;
+      return (h >>> 0) / 4294967295;
+    };
+  },
+
+  getSeriesForTimeframe(stock, tfKey = "6M") {
+    if (stock.tfHistory && Array.isArray(stock.tfHistory[tfKey]) && stock.tfHistory[tfKey].length >= 6) {
+      const liveArr = [...stock.tfHistory[tfKey]];
+      liveArr[liveArr.length - 1] = { ...liveArr[liveArr.length - 1], price: stock.currentPrice };
+      return { series: liveArr, isLive: true };
+    }
+
+    const tfCfg = TIMEFRAME_CONFIG[tfKey] || TIMEFRAME_CONFIG["6M"];
+    const points = tfCfg.points;
+    const rand = this.hashSeed(`${stock.ticker}_${tfKey}_${stock.beforePrice}_${stock.currentPrice}`);
+    const isHighVol = stock.category.endsWith("_HV");
+    const end = stock.currentPrice;
+    const sixMoStart = stock.beforePrice;
+    const sixMoRatio = end / Math.max(0.01, sixMoStart);
+
+    let start = sixMoStart;
+    switch (tfKey) {
+      case "1D": {
+        const intradaySwing = (rand() - 0.54) * (isHighVol ? 0.065 : 0.024);
+        start = end / (1 + intradaySwing);
+        break;
+      }
+      case "5D": {
+        const weekSwing = (rand() - 0.58) * (isHighVol ? 0.14 : 0.055);
+        start = end / (1 + weekSwing);
+        break;
+      }
+      case "1M":
+        start = end / Math.pow(sixMoRatio, 0.22);
+        break;
+      case "3M":
+        start = end / Math.pow(sixMoRatio, 0.56);
+        break;
+      case "6M":
+        start = sixMoStart;
+        break;
+      case "YTD":
+        start = sixMoStart * (1.06 + rand() * 0.14);
+        break;
+      case "1Y":
+        start = sixMoStart * (1.12 + rand() * 0.22);
+        break;
+      case "3Y":
+        start = sixMoStart * (isHighVol ? (0.42 + rand() * 0.35) : (0.65 + rand() * 0.30));
+        break;
+      case "5Y":
+        start = sixMoStart * (isHighVol ? (0.30 + rand() * 0.30) : (0.52 + rand() * 0.28));
+        break;
+      case "MAX":
+        start = sixMoStart * (isHighVol ? (0.14 + rand() * 0.22) : (0.28 + rand() * 0.25));
+        break;
+    }
+
+    const endDate = new Date("2026-12-06T16:00:00");
+    const startDate = tfKey === "YTD"
+      ? new Date("2026-01-02T09:30:00")
+      : tfKey === "1D"
+        ? new Date("2026-12-06T09:30:00")
+        : new Date(endDate.getTime() - tfCfg.days * 24 * 60 * 60 * 1000);
+
+    const series = [];
+    let wave = 0;
+
+    for (let i = 0; i < points; i++) {
+      const t = i / (points - 1);
+      const dObj = new Date(startDate.getTime() + t * (endDate.getTime() - startDate.getTime()));
+      const label = tfKey === "1D"
+        ? dObj.toTimeString().slice(0, 5)
+        : tfKey === "5D"
+          ? `${dObj.toISOString().slice(5, 10)} ${dObj.toTimeString().slice(0, 5)}`
+          : dObj.toISOString().slice(0, 10);
+
+      let base;
+      if (tfKey === "3Y" || tfKey === "5Y" || tfKey === "MAX") {
+        const peakPos = 0.78;
+        if (t <= peakPos) {
+          const u = t / peakPos;
+          base = start + (sixMoStart * 1.05 - start) * Math.pow(u, 0.92);
+        } else {
+          const u = (t - peakPos) / (1 - peakPos);
+          base = (sixMoStart * 1.05) + (end - sixMoStart * 1.05) * u;
+        }
+      } else {
+        base = start + (end - start) * Math.pow(t, isHighVol ? 0.88 : 1.04);
+      }
+
+      const envelope = Math.sin(Math.PI * t);
+      const volScale = tfKey === "1D" ? 0.16 : tfKey === "5D" ? 0.35 : 1.0;
+
+      if (isHighVol) {
+        const shock = (rand() - 0.48) * 0.16 * volScale;
+        wave = wave * 0.65 + shock;
+        const spike = (i % 12 === 0) ? (rand() - 0.42) * 0.14 * volScale : 0;
+        const val = Math.max(0.15, base * (1 + (wave + spike) * envelope));
+        series.push({ date: label, price: Number(val.toFixed(2)) });
+      } else {
+        const driftNoise = (rand() - 0.5) * 0.035 * volScale;
+        wave = wave * 0.72 + driftNoise;
+        const val = Math.max(0.15, base * (1 + wave * envelope));
+        series.push({ date: label, price: Number(val.toFixed(2)) });
+      }
+    }
+
+    series[0].price = Number(start.toFixed(2));
+    series[series.length - 1].price = Number(end.toFixed(2));
+    return { series, isLive: false };
+  },
+
+  generate6MonthSeries(stock, points = 36) {
+    const full = this.getSeriesForTimeframe(stock, "6M").series;
+    if (full.length <= points) return full;
+    const step = (full.length - 1) / (points - 1);
+    const sampled = [];
+    for (let i = 0; i < points; i++) {
+      sampled.push(full[Math.round(i * step)]);
+    }
+    return sampled;
+  }
+};
+
+/**
+ * ============================================================================
+ * MODULE 5: StorageEngine (Self-Healing LocalStorage Persistence)
+ * ============================================================================
+ */
+const StorageEngine = {
+  sanitizeStock(s) {
+    if (!s || typeof s.ticker !== "string" || !s.ticker.trim()) return null;
+    const beforePrice = Number(s.beforePrice);
+    const currentPrice = Number(s.currentPrice);
+    if (!Number.isFinite(beforePrice) || beforePrice <= 0) return null;
+    if (!Number.isFinite(currentPrice) || currentPrice <= 0) return null;
+    const category = TIER_CONFIG[s.category] ? s.category : "T2_HV";
+    const parsedScore = (s.aiScore === null || s.aiScore === undefined || s.aiScore === "")
+      ? null
+      : Number(s.aiScore);
+    const aiScore = (typeof parsedScore === "number" && Number.isFinite(parsedScore))
+      ? Math.max(0, Math.min(100, Math.round(parsedScore)))
+      : null;
+
+    return {
+      ticker: s.ticker.trim().toUpperCase(),
+      name: String(s.name || s.ticker).trim(),
+      sector: String(s.sector || "Equities").trim(),
+      category,
+      beforePrice: Number(beforePrice.toFixed(2)),
+      currentPrice: Number(currentPrice.toFixed(2)),
+      marketCap: s.marketCap || "N/A",
+      pe: s.pe || "N/A",
+      beta: typeof s.beta === "number" ? s.beta : (category.endsWith("_HV") ? 1.85 : 0.95),
+      instOwnership: s.instOwnership || "74.0%",
+      avgVol: s.avgVol || "N/A",
+      aiScore,
+      aiLetter: aiScore !== null ? (s.aiLetter || UIController.scoreToLetter(aiScore)) : "N/A",
+      aiStrategy: s.aiStrategy || "No info available on a defined forward AI strategy.",
+      funds: Array.isArray(s.funds) && s.funds.length > 0 ? s.funds : ["VTI (Vanguard Total)", "SPY (S&P 500)"],
+      catalyst: s.catalyst || "6-month valuation and sector multiple compression.",
+      tfHistory: (s.tfHistory && typeof s.tfHistory === "object") ? s.tfHistory : undefined
+    };
+  },
+
+  loadState() {
+    try {
+      const raw = localStorage.getItem(APP_CONFIG.storageKey);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || !Array.isArray(parsed.stocks)) return null;
+      const validStocks = parsed.stocks.map(this.sanitizeStock).filter(Boolean).slice(0, APP_CONFIG.maxTickers);
+      if (validStocks.length === 0) return null;
+      parsed.stocks = validStocks;
+      return parsed;
+    } catch (err) {
+      console.warn("StorageEngine self-healing corrupted storage:", err);
+      return null;
+    }
+  },
+
+  saveState(state) {
+    try {
+      const payload = {
+        schemaVersion: APP_CONFIG.schemaVersion,
+        stocks: state.stocks.slice(0, APP_CONFIG.maxTickers),
+        finnhubKey: state.finnhubKey || "",
+        alphaVantageKey: state.alphaVantageKey || "",
+        feedMode: state.feedMode || "SIMULATED",
+        sortKey: state.sortKey || "pct",
+        sortDir: state.sortDir || "asc",
+        groupedView: Boolean(state.groupedView),
+        selectedTimeframe: state.selectedTimeframe || "6M",
+        selectedTicker: state.selectedTicker || "ORCL",
+        liveViewMode: state.liveViewMode || "columns",
+        lastUpdated: new Date().toISOString()
+      };
+      localStorage.setItem(APP_CONFIG.storageKey, JSON.stringify(payload));
+    } catch (err) {
+      console.warn("StorageEngine save warning:", err);
+    }
+  },
+
+  reset() {
+    try {
+      localStorage.removeItem(APP_CONFIG.storageKey);
+    } catch (_) {}
+  }
+};
+
+/**
+ * ============================================================================
+ * MODULE 6: MarketDataService (Multi-Fallback Live Quote & Fetch Engine)
+ * ============================================================================
+ */
+const MarketDataService = {
+  async fetchWithTimeout(url, timeoutMs = APP_CONFIG.api.requestTimeoutMs) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const resp = await fetch(url, { signal: controller.signal });
+      clearTimeout(timer);
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      return await resp.json();
+    } catch (err) {
+      clearTimeout(timer);
+      throw err;
+    }
+  },
+
+  async fetchYahooViaProxyCascade(symbol, tfKey = "6M") {
+    const tfCfg = TIMEFRAME_CONFIG[tfKey] || TIMEFRAME_CONFIG["6M"];
+    const host = APP_CONFIG.api.yahooHosts[Math.floor(Math.random() * APP_CONFIG.api.yahooHosts.length)];
+    const targetUrl = `${host}${encodeURIComponent(symbol)}?range=${tfCfg.yahooRange}&interval=${tfCfg.yahooInterval}`;
+
+    for (const proxyFn of APP_CONFIG.api.corsProxies) {
+      try {
+        const proxiedUrl = proxyFn(targetUrl);
+        const json = await this.fetchWithTimeout(proxiedUrl, APP_CONFIG.api.requestTimeoutMs);
+        const result = json?.chart?.result?.[0];
+        if (!result || !result.meta) continue;
+
+        const currentPrice = result.meta.regularMarketPrice;
+        const timestamps = result.timestamp || [];
+        const closes = result.indicators?.quote?.[0]?.close || [];
+
+        const history = [];
+        for (let i = 0; i < timestamps.length; i++) {
+          if (typeof closes[i] === "number" && closes[i] > 0) {
+            const dObj = new Date(timestamps[i] * 1000);
+            const label = tfKey === "1D" ? dObj.toTimeString().slice(0, 5) : dObj.toISOString().slice(0, 10);
+            history.push({ date: label, price: Number(closes[i].toFixed(2)) });
+          }
+        }
+
+        if (typeof currentPrice === "number" && currentPrice > 0) {
+          return {
+            currentPrice: Number(currentPrice.toFixed(2)),
+            beforePrice: (tfKey === "6M" && history.length > 0) ? history[0].price : undefined,
+            history: history.length >= 6 ? history : undefined,
+            source: "LIVE YAHOO"
+          };
+        }
+      } catch (_) {}
+    }
+    throw new Error("All Yahoo CORS proxies blocked or timed out");
+  },
+
+  async fetchFinnhubQuote(symbol, apiKey) {
+    if (!apiKey || apiKey.trim().length < 5) throw new Error("No Finnhub key");
+    const url = `${APP_CONFIG.api.finnhubQuoteBase}?symbol=${encodeURIComponent(symbol)}&token=${encodeURIComponent(apiKey.trim())}`;
+    const data = await this.fetchWithTimeout(url, APP_CONFIG.api.requestTimeoutMs);
+    if (data && typeof data.c === "number" && data.c > 0) {
+      return { currentPrice: Number(data.c.toFixed(2)), source: "LIVE FINNHUB" };
+    }
+    throw new Error("Invalid Finnhub response");
+  },
+
+  async fetchAlphaVantageQuote(symbol, apiKey) {
+    if (!apiKey || apiKey.trim().length < 5) throw new Error("No Alpha Vantage key");
+    const url = `${APP_CONFIG.api.alphaVantageBase}?function=GLOBAL_QUOTE&symbol=${encodeURIComponent(symbol)}&apikey=${encodeURIComponent(apiKey.trim())}`;
+    const data = await this.fetchWithTimeout(url, APP_CONFIG.api.requestTimeoutMs);
+    const priceStr = data?.["Global Quote"]?.["05. price"];
+    const price = parseFloat(priceStr);
+    if (!Number.isNaN(price) && price > 0) {
+      return { currentPrice: Number(price.toFixed(2)), source: "LIVE ALPHA VANTAGE" };
+    }
+    throw new Error("Invalid Alpha Vantage response");
+  },
+
+  async fetchQuoteWithCascade(stock, keys = {}, tfKey = "6M") {
+    const sym = stock.ticker.trim().toUpperCase();
+
+    if (keys.finnhubKey) {
+      try { return await this.fetchFinnhubQuote(sym, keys.finnhubKey); } catch (_) {}
+    }
+    if (keys.alphaVantageKey) {
+      try { return await this.fetchAlphaVantageQuote(sym, keys.alphaVantageKey); } catch (_) {}
+    }
+    try { return await this.fetchYahooViaProxyCascade(sym, tfKey); } catch (_) {}
+
+    return { currentPrice: stock.currentPrice, source: "CACHED / SIMULATED FEED" };
+  },
+
+  async fetchAndBuildSymbol(symbol, keys = {}) {
+    const sym = symbol.trim().toUpperCase();
+    const quote = await this.fetchQuoteWithCascade({ ticker: sym, currentPrice: 0 }, keys, "6M");
+    const profile = TickerClassifier.buildProfileFromMarketData(sym, quote);
+    return { profile, source: quote.source };
+  }
+};
+
+/**
+ * ============================================================================
+ * MODULE 7: CanvasChartEngine (High-DPI Retina HTML5 Canvas Charts)
+ * ============================================================================
+ */
+const CanvasChartEngine = {
+  mainHitBoxes: [],
+  hoveredMainIdx: -1,
+  detailPoints: [],
+  hoveredDetailIdx: -1,
+
+  setupHiDPICanvas(canvas) {
+    const rect = canvas.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const width = Math.max(10, Math.floor(rect.width));
+    const height = Math.max(10, Math.floor(rect.height));
+    if (canvas.width !== width * dpr || canvas.height !== height * dpr) {
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, width, height };
+  },
+
+  renderMainChart(canvas, stocks, mode = "pct", selectedTicker = "") {
+    if (!canvas) return;
+    const { ctx, width, height } = this.setupHiDPICanvas(canvas);
+    ctx.clearRect(0, 0, width, height);
+    this.mainHitBoxes = [];
+
+    if (!stocks || stocks.length === 0) {
+      ctx.fillStyle = APP_CONFIG.palette.axisText;
+      ctx.font = "600 13px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("No companies match the active filter.", width / 2, height / 2);
+      return;
+    }
+
+    const pad = { top: 34, right: 20, bottom: 52, left: 60 };
+    const plotW = width - pad.left - pad.right;
+    const plotH = height - pad.top - pad.bottom;
+
+    ctx.save();
+    ctx.fillStyle = "rgba(148, 163, 184, 0.14)";
+    ctx.font = "800 12px sans-serif";
+    ctx.textAlign = "right";
+    ctx.fillText("RevV ALPHA TRACKER // 6-MO MATRIX", width - pad.right, 18);
+    ctx.restore();
+
+    let minVal = 0;
+    let maxVal = 0;
+
+    if (mode === "pct") {
+      const vals = stocks.map(s => ((s.currentPrice - s.beforePrice) / s.beforePrice) * 100);
+      minVal = Math.min(-80, Math.floor(Math.min(...vals) / 10) * 10);
+      maxVal = Math.max(5, Math.ceil(Math.max(...vals) / 10) * 10);
+    } else if (mode === "dollar") {
+      const vals = stocks.map(s => s.currentPrice - s.beforePrice);
+      minVal = Math.min(-50, Math.floor(Math.min(...vals) / 50) * 50);
+      maxVal = Math.max(10, Math.ceil(Math.max(...vals) / 50) * 50);
+    } else {
+      const allPrices = stocks.flatMap(s => [s.beforePrice, s.currentPrice]);
+      minVal = 0;
+      maxVal = Math.ceil(Math.max(...allPrices) * 1.08);
+    }
+
+    const valToY = (v) => pad.top + ((maxVal - v) / (maxVal - minVal)) * plotH;
+    const zeroY = valToY(0);
+
+    const gridSteps = 5;
+    ctx.font = "10.5px monospace";
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+
+    for (let i = 0; i <= gridSteps; i++) {
+      const v = maxVal - (i / gridSteps) * (maxVal - minVal);
+      const y = valToY(v);
+      ctx.strokeStyle = APP_CONFIG.palette.gridLine;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(pad.left, y);
+      ctx.lineTo(width - pad.right, y);
+      ctx.stroke();
+
+      ctx.fillStyle = APP_CONFIG.palette.axisText;
+      ctx.fillText(mode === "pct" ? `${v.toFixed(0)}%` : `$${v.toFixed(0)}`, pad.left - 8, y);
+    }
+
+    if (minVal < 0 && maxVal >= 0) {
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.35)";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(pad.left, zeroY);
+      ctx.lineTo(width - pad.right, zeroY);
+      ctx.stroke();
+    }
+
+    const count = stocks.length;
+    const slotW = plotW / count;
+    const barW = Math.max(5, Math.min(26, slotW * 0.62));
+
+    stocks.forEach((s, idx) => {
+      const centerX = pad.left + idx * slotW + slotW / 2;
+      const x = centerX - barW / 2;
+      const dollarChg = s.currentPrice - s.beforePrice;
+      const pctChg = (dollarChg / s.beforePrice) * 100;
+      const isSelected = s.ticker === selectedTicker;
+      const isHovered = idx === this.hoveredMainIdx;
+      const isHighVol = s.category.endsWith("_HV");
+
+      if (isSelected || isHovered) {
+        ctx.fillStyle = isSelected ? "rgba(56, 189, 248, 0.13)" : "rgba(255, 255, 255, 0.05)";
+        ctx.fillRect(pad.left + idx * slotW + 1, pad.top, slotW - 2, plotH);
+      }
+
+      if (mode === "range") {
+        const yBefore = valToY(s.beforePrice);
+        const yCurr = valToY(s.currentPrice);
+        ctx.strokeStyle = isHighVol ? APP_CONFIG.palette.rose : APP_CONFIG.palette.indigo;
+        ctx.lineWidth = Math.max(2.5, barW * 0.25);
+        ctx.beginPath();
+        ctx.moveTo(centerX, yBefore);
+        ctx.lineTo(centerX, yCurr);
+        ctx.stroke();
+
+        ctx.fillStyle = "#64748b";
+        ctx.beginPath();
+        ctx.arc(centerX, yBefore, Math.min(4.5, barW * 0.3), 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = isSelected ? APP_CONFIG.palette.cyan : APP_CONFIG.palette.rose;
+        ctx.beginPath();
+        ctx.arc(centerX, yCurr, Math.min(5.5, barW * 0.36), 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        const val = mode === "pct" ? pctChg : dollarChg;
+        const yVal = valToY(val);
+        const topY = Math.min(zeroY, yVal);
+        const barH = Math.max(2, Math.abs(yVal - zeroY));
+
+        const grad = ctx.createLinearGradient(0, topY, 0, topY + barH);
+        if (val <= 0) {
+          if (isHighVol) {
+            grad.addColorStop(0, "rgba(244, 63, 94, 0.92)");
+            grad.addColorStop(1, "rgba(225, 29, 72, 0.35)");
+          } else {
+            grad.addColorStop(0, "rgba(129, 140, 248, 0.92)");
+            grad.addColorStop(1, "rgba(99, 102, 241, 0.32)");
+          }
+        } else {
+          grad.addColorStop(0, "rgba(16, 185, 129, 0.92)");
+          grad.addColorStop(1, "rgba(16, 185, 129, 0.35)");
+        }
+
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.roundRect(x, topY, barW, barH, 3);
+        ctx.fill();
+
+        if (isSelected || isHovered) {
+          ctx.strokeStyle = APP_CONFIG.palette.cyan;
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(x, topY, barW, barH);
+        }
+      }
+
+      ctx.save();
+      ctx.translate(centerX, height - pad.bottom + 11);
+      if (count > 14) {
+        ctx.rotate(-Math.PI / 4);
+        ctx.textAlign = "right";
+      } else {
+        ctx.textAlign = "center";
+      }
+      ctx.fillStyle = isSelected ? APP_CONFIG.palette.cyan : APP_CONFIG.palette.brightText;
+      ctx.font = isSelected ? "800 10.5px monospace" : "600 10px monospace";
+      ctx.fillText(s.ticker, 0, 0);
+      ctx.restore();
+
+      this.mainHitBoxes.push({ x: pad.left + idx * slotW, w: slotW, stock: s });
+    });
+
+    ctx.font = "600 10.5px sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillStyle = APP_CONFIG.palette.rose;
+    ctx.fillRect(pad.left, 10, 9, 9);
+    ctx.fillStyle = APP_CONFIG.palette.axisText;
+    ctx.fillText("High-Volatility", pad.left + 14, 15);
+
+    ctx.fillStyle = APP_CONFIG.palette.indigo;
+    ctx.fillRect(pad.left + 110, 10, 9, 9);
+    ctx.fillStyle = APP_CONFIG.palette.axisText;
+    ctx.fillText("Steady Downtrend", pad.left + 124, 15);
+
+    if (this.hoveredMainIdx >= 0 && this.hoveredMainIdx < stocks.length) {
+      const s = stocks[this.hoveredMainIdx];
+      const dollarChg = s.currentPrice - s.beforePrice;
+      const pctChg = (dollarChg / s.beforePrice) * 100;
+      const sign = dollarChg >= 0 ? "+" : "-";
+
+      const lines = [
+        `${s.ticker} — ${s.name}`,
+        `Price: $${s.currentPrice.toFixed(2)}  (6M Ago: $${s.beforePrice.toFixed(2)})`,
+        `Delta: ${sign}$${Math.abs(dollarChg).toFixed(2)} (${pctChg >= 0 ? "+" : ""}${pctChg.toFixed(1)}%)`,
+        `AI Grade: ${s.aiScore !== null ? s.aiScore + "/100 (" + s.aiLetter + ")" : "N/A"}`
+      ];
+
+      const boxW = 265;
+      const boxH = 82;
+      const hit = this.mainHitBoxes[this.hoveredMainIdx];
+      let tipX = hit.x + hit.w / 2 + 10;
+      if (tipX + boxW > width - 8) tipX = hit.x - boxW - 10;
+      if (tipX < 8) tipX = 8;
+      const tipY = pad.top + 6;
+
+      ctx.save();
+      ctx.fillStyle = "rgba(9, 13, 22, 0.96)";
+      ctx.strokeStyle = APP_CONFIG.palette.cyan;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(tipX, tipY, boxW, boxH, 7);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      ctx.fillStyle = APP_CONFIG.palette.brightText;
+      ctx.font = "700 11.5px sans-serif";
+      ctx.fillText(lines[0], tipX + 10, tipY + 9);
+
+      ctx.font = "600 11px monospace";
+      ctx.fillStyle = APP_CONFIG.palette.cyan;
+      ctx.fillText(lines[1], tipX + 10, tipY + 27);
+
+      ctx.fillStyle = dollarChg <= 0 ? APP_CONFIG.palette.rose : APP_CONFIG.palette.emerald;
+      ctx.fillText(lines[2], tipX + 10, tipY + 44);
+
+      ctx.fillStyle = APP_CONFIG.palette.axisText;
+      ctx.font = "10.5px sans-serif";
+      ctx.fillText(lines[3], tipX + 10, tipY + 61);
+      ctx.restore();
+    }
+  },
+
+  renderSparkline(canvas, stock) {
+    if (!canvas) return;
+    const { ctx, width, height } = this.setupHiDPICanvas(canvas);
+    ctx.clearRect(0, 0, width, height);
+
+    const series = CurveGenerator.generate6MonthSeries(stock, 28);
+    const prices = series.map(p => p.price);
+    const minP = Math.min(...prices);
+    const maxP = Math.max(...prices);
+    const span = Math.max(0.01, maxP - minP);
+
+    const isHV = stock.category.endsWith("_HV");
+    ctx.strokeStyle = isHV ? APP_CONFIG.palette.rose : APP_CONFIG.palette.indigo;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+
+    prices.forEach((p, idx) => {
+      const x = (idx / (prices.length - 1)) * (width - 4) + 2;
+      const y = height - 3 - ((p - minP) / span) * (height - 6);
+      if (idx === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+  },
+
+  renderDetailTrajectory(canvas, stock, tfKey = "6M") {
+    if (!canvas || !stock) return;
+    const { ctx, width, height } = this.setupHiDPICanvas(canvas);
+    ctx.clearRect(0, 0, width, height);
+
+    const { series } = CurveGenerator.getSeriesForTimeframe(stock, tfKey);
+    this.detailPoints = [];
+
+    const pad = { top: 24, right: 16, bottom: 26, left: 56 };
+    const plotW = width - pad.left - pad.right;
+    const plotH = height - pad.top - pad.bottom;
+
+    const prices = series.map(d => d.price);
+    const rawMin = Math.min(...prices);
+    const rawMax = Math.max(...prices);
+    const minP = rawMin * 0.96;
+    const maxP = rawMax * 1.04;
+    const span = Math.max(0.05, maxP - minP);
+
+    const toX = (i) => pad.left + (i / (series.length - 1)) * plotW;
+    const toY = (p) => pad.top + ((maxP - p) / span) * plotH;
+
+    ctx.font = "10px monospace";
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    for (let g = 0; g <= 4; g++) {
+      const val = maxP - (g / 4) * span;
+      const y = toY(val);
+      ctx.strokeStyle = APP_CONFIG.palette.gridLine;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(pad.left, y);
+      ctx.lineTo(width - pad.right, y);
+      ctx.stroke();
+
+      ctx.fillStyle = APP_CONFIG.palette.axisText;
+      ctx.fillText(`$${val.toFixed(2)}`, pad.left - 7, y);
+    }
+
+    const openPrice = series[0].price;
+    const openY = toY(openPrice);
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.28)";
+    ctx.setLineDash([2, 3]);
+    ctx.beginPath();
+    ctx.moveTo(pad.left, openY);
+    ctx.lineTo(width - pad.right, openY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    const isPeriodUp = series[series.length - 1].price >= openPrice;
+    const isHV = stock.category.endsWith("_HV");
+    const lineColor = isPeriodUp
+      ? APP_CONFIG.palette.emerald
+      : (isHV ? APP_CONFIG.palette.rose : APP_CONFIG.palette.indigo);
+
+    const areaGrad = ctx.createLinearGradient(0, pad.top, 0, height - pad.bottom);
+    areaGrad.addColorStop(0, isPeriodUp
+      ? "rgba(16, 185, 129, 0.28)"
+      : (isHV ? "rgba(244, 63, 94, 0.30)" : "rgba(129, 140, 248, 0.30)"));
+    areaGrad.addColorStop(1, "rgba(15, 23, 42, 0.0)");
+
+    ctx.beginPath();
+    series.forEach((pt, i) => {
+      const x = toX(i);
+      const y = toY(pt.price);
+      this.detailPoints.push({ x, y, date: pt.date, price: pt.price });
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.lineTo(toX(series.length - 1), height - pad.bottom);
+    ctx.lineTo(toX(0), height - pad.bottom);
+    ctx.closePath();
+    ctx.fillStyle = areaGrad;
+    ctx.fill();
+
+    ctx.strokeStyle = lineColor;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    this.detailPoints.forEach((pt, i) => {
+      if (i === 0) ctx.moveTo(pt.x, pt.y);
+      else ctx.lineTo(pt.x, pt.y);
+    });
+    ctx.stroke();
+
+    ctx.strokeStyle = APP_CONFIG.palette.cyan;
+    ctx.setLineDash([4, 4]);
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    for (let i = 0; i < series.length; i++) {
+      const slice = series.slice(Math.max(0, i - 19), i + 1);
+      const avg = slice.reduce((acc, v) => acc + v.price, 0) / slice.length;
+      const x = toX(i);
+      const y = toY(avg);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = APP_CONFIG.palette.axisText;
+    ctx.font = "10px monospace";
+    ctx.textBaseline = "top";
+    ctx.textAlign = "left";
+    ctx.fillText(series[0].date, pad.left, height - pad.bottom + 7);
+    ctx.textAlign = "center";
+    ctx.fillText(series[Math.floor(series.length / 2)].date, pad.left + plotW / 2, height - pad.bottom + 7);
+    ctx.textAlign = "right";
+    ctx.fillText(series[series.length - 1].date, width - pad.right, height - pad.bottom + 7);
+
+    const tfLabel = TIMEFRAME_CONFIG[tfKey]?.label || tfKey;
+    ctx.textAlign = "left";
+    ctx.fillStyle = lineColor;
+    ctx.fillText(`● ${stock.ticker} (${tfLabel})`, pad.left, 7);
+    ctx.fillStyle = APP_CONFIG.palette.cyan;
+    ctx.fillText(`--- 20-SMA`, pad.left + 125, 7);
+    ctx.textAlign = "right";
+    ctx.fillStyle = APP_CONFIG.palette.axisText;
+    ctx.fillText(`H: $${rawMax.toFixed(2)}  L: $${rawMin.toFixed(2)}`, width - pad.right, 7);
+
+    if (this.hoveredDetailIdx >= 0 && this.hoveredDetailIdx < this.detailPoints.length) {
+      const pt = this.detailPoints[this.hoveredDetailIdx];
+      ctx.strokeStyle = "rgba(241, 245, 249, 0.35)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(pt.x, pad.top);
+      ctx.lineTo(pt.x, height - pad.bottom);
+      ctx.stroke();
+
+      ctx.fillStyle = APP_CONFIG.palette.cyan;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      const pillText = `${pt.date}: $${pt.price.toFixed(2)}`;
+      const pillW = 152;
+      let px = pt.x + 10;
+      if (px + pillW > width - 8) px = pt.x - pillW - 10;
+      ctx.fillStyle = "rgba(9, 13, 22, 0.95)";
+      ctx.strokeStyle = APP_CONFIG.palette.cyan;
+      ctx.beginPath();
+      ctx.roundRect(px, pad.top + 4, pillW, 22, 5);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = APP_CONFIG.palette.brightText;
+      ctx.font = "700 10.5px monospace";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillText(pillText, px + 8, pad.top + 15);
+    }
+  },
+
+  renderAiGauge(canvas, score, letter) {
+    if (!canvas) return;
+    const { ctx, width, height } = this.setupHiDPICanvas(canvas);
+    ctx.clearRect(0, 0, width, height);
+
+    const cx = width / 2;
+    const cy = height / 2;
+    const radius = Math.min(cx, cy) - 8;
+
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.16)";
+    ctx.lineWidth = 7.5;
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.stroke();
+
+    if (typeof score === "number" && !Number.isNaN(score)) {
+      const pct = Math.max(0, Math.min(100, score)) / 100;
+      const startAngle = -Math.PI / 2;
+      const endAngle = startAngle + pct * Math.PI * 2;
+      const color = score >= 80 ? APP_CONFIG.palette.emerald : score >= 72 ? APP_CONFIG.palette.cyan : APP_CONFIG.palette.amber;
+
+      ctx.strokeStyle = color;
+      ctx.lineCap = "round";
+      ctx.lineWidth = 7.5;
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, startAngle, endAngle);
+      ctx.stroke();
+
+      ctx.fillStyle = APP_CONFIG.palette.brightText;
+      ctx.font = "800 19px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(letter || "B", cx, cy - 5);
+
+      ctx.fillStyle = APP_CONFIG.palette.axisText;
+      ctx.font = "700 10.5px monospace";
+      ctx.fillText(`${score}/100`, cx, cy + 13);
+    } else {
+      ctx.fillStyle = APP_CONFIG.palette.axisText;
+      ctx.font = "700 15px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("N/A", cx, cy - 5);
+
+      ctx.font = "600 9.5px sans-serif";
+      ctx.fillText("No AI Data", cx, cy + 12);
+    }
+  }
+};
+
+/**
+ * ============================================================================
+ * MODULE 8: UIController (State, 50-Cap, Confirm Delete, 15m Fetch, WakeLock & Live Mode)
+ * ============================================================================
+ */
+const UIController = {
+  lastDeleted: null,
+  wakeLockSentinel: null,
+  wakeLockRequested: false,
+  autoSyncTimerId: null,
+  countdownTimerId: null,
+  nextSyncAt: Date.now() + APP_CONFIG.autoSyncIntervalMs,
+
+  state: {
+    stocks: [],
+    activeFilter: "ALL",
+    searchQuery: "",
+    sortKey: "pct",
+    sortDir: "asc",
+    groupedView: false,
+    selectedTimeframe: "6M",
+    chartMode: "pct",
+    selectedTicker: "ORCL",
+    finnhubKey: "",
+    alphaVantageKey: "",
+    feedMode: "SIMULATED",
+    liveViewMode: "columns"
+  },
+
+  init() {
+    const saved = StorageEngine.loadState();
+    if (saved && saved.stocks.length > 0) {
+      this.state.stocks = saved.stocks;
+      this.state.finnhubKey = saved.finnhubKey || "";
+      this.state.alphaVantageKey = saved.alphaVantageKey || "";
+      this.state.feedMode = saved.feedMode || "SIMULATED";
+      this.state.sortKey = saved.sortKey || "pct";
+      this.state.sortDir = saved.sortDir || "asc";
+      this.state.groupedView = Boolean(saved.groupedView);
+      this.state.selectedTimeframe = saved.selectedTimeframe || "6M";
+      this.state.selectedTicker = saved.selectedTicker || "ORCL";
+      this.state.liveViewMode = saved.liveViewMode || "columns";
+    } else {
+      this.state.stocks = JSON.parse(JSON.stringify(DEFAULT_WATCHLIST));
+      StorageEngine.saveState(this.state);
+    }
+
+    if (!this.state.stocks.some(s => s.ticker === this.state.selectedTicker)) {
+      this.state.selectedTicker = this.state.stocks[0]?.ticker || "ORCL";
+    }
+
+    this.bindEvents();
+    this.updateFeedBadge(this.state.feedMode);
+    this.syncSortIndicators();
+    this.syncLiveViewButtons();
+    this.start15MinuteAutoFetch();
+    this.renderAll();
+  },
+
+  /* ---------------- 15-Minute Automatic Fetch Interval ---------------- */
+  start15MinuteAutoFetch() {
+    if (this.autoSyncTimerId) clearInterval(this.autoSyncTimerId);
+    if (this.countdownTimerId) clearInterval(this.countdownTimerId);
+    this.nextSyncAt = Date.now() + APP_CONFIG.autoSyncIntervalMs;
+
+    this.autoSyncTimerId = setInterval(() => {
+      this.nextSyncAt = Date.now() + APP_CONFIG.autoSyncIntervalMs;
+      this.syncQuotes(null, true);
+    }, APP_CONFIG.autoSyncIntervalMs);
+
+    this.countdownTimerId = setInterval(() => {
+      this.updateLiveCountdownLabel();
+    }, 1000);
+  },
+
+  updateLiveCountdownLabel() {
+    const el = document.getElementById("ltStatusMeta");
+    if (!el) return;
+    const remMs = Math.max(0, this.nextSyncAt - Date.now());
+    const totalSec = Math.floor(remMs / 1000);
+    const mins = String(Math.floor(totalSec / 60)).padStart(2, "0");
+    const secs = String(totalSec % 60).padStart(2, "0");
+    el.textContent = `${this.state.stocks.length}/${APP_CONFIG.maxTickers} Tickers • 15m Sync • Next ${mins}:${secs}`;
+  },
+
+  /* ---------------- Screen Wake Lock (Silk Browser / Mobile) ---------------- */
+  async toggleWakeLock() {
+    if (this.wakeLockRequested) {
+      this.wakeLockRequested = false;
+      if (this.wakeLockSentinel) {
+        try { await this.wakeLockSentinel.release(); } catch (_) {}
+        this.wakeLockSentinel = null;
+      }
+      this.syncWakeLockUI();
+      this.toast("Screen Wake Lock turned OFF.");
+      return;
+    }
+
+    this.wakeLockRequested = true;
+    const acquired = await this.acquireWakeLock();
+    this.syncWakeLockUI();
+    if (acquired) {
+      this.toast("Screen Wake Lock ON — display will stay awake.");
+    } else {
+      this.toast("Wake Lock requested (fallback mode active if unsupported by browser).");
+    }
+  },
+
+  async acquireWakeLock() {
+    try {
+      if ("wakeLock" in navigator && typeof navigator.wakeLock.request === "function") {
+        this.wakeLockSentinel = await navigator.wakeLock.request("screen");
+        this.wakeLockSentinel.addEventListener("release", () => {
+          this.wakeLockSentinel = null;
+          this.syncWakeLockUI();
+        });
+        return true;
+      }
+    } catch (_) {}
+    return false;
+  },
+
+  syncWakeLockUI() {
+    const active = Boolean(this.wakeLockSentinel) || this.wakeLockRequested;
+    const label = active ? "Wake Lock: ON" : "Wake Lock: OFF";
+    const topBtn = document.getElementById("btnWakeLock");
+    const ltBtn = document.getElementById("ltWakeBtn");
+    if (topBtn) {
+      topBtn.innerHTML = `&#9788; ${label}`;
+      topBtn.classList.toggle("active", active);
+    }
+    if (ltBtn) {
+      ltBtn.innerHTML = `&#9788; ${label}`;
+      ltBtn.classList.toggle("wake-on", active);
+    }
+  },
+
+  /* ---------------- Toast & Feed Badge ---------------- */
+  toast(message, undoFn = null) {
+    const container = document.getElementById("toastContainer");
+    const el = document.createElement("div");
+    el.className = "toast";
+
+    const span = document.createElement("span");
+    span.textContent = message;
+    el.appendChild(span);
+
+    if (typeof undoFn === "function") {
+      const undoBtn = document.createElement("button");
+      undoBtn.className = "toast-undo-btn";
+      undoBtn.textContent = "Undo";
+      undoBtn.addEventListener("click", () => {
+        undoFn();
+        el.remove();
+      });
+      el.appendChild(undoBtn);
+    }
+
+    container.appendChild(el);
+    setTimeout(() => {
+      el.style.opacity = "0";
+      el.style.transition = "opacity 0.25s ease";
+      setTimeout(() => el.remove(), 260);
+    }, undoFn ? 5000 : 3200);
+  },
+
+  updateFeedBadge(mode) {
+    this.state.feedMode = mode;
+    const pill = document.getElementById("feedStatusPill");
+    const txt = document.getElementById("feedStatusText");
+    pill.classList.remove("sim", "syncing");
+    if (mode === "SYNCING") {
+      pill.classList.add("syncing");
+      txt.textContent = "SYNCING QUOTES...";
+    } else if (mode.startsWith("LIVE")) {
+      txt.textContent = mode;
+    } else {
+      pill.classList.add("sim");
+      txt.textContent = "CACHED / SIMULATED FEED";
+    }
+  },
+
+  /* ---------------- Sorting & Filtering ---------------- */
+  toggleSort(key) {
+    if (this.state.sortKey === key) {
+      this.state.sortDir = this.state.sortDir === "asc" ? "desc" : "asc";
+    } else {
+      this.state.sortKey = key;
+      this.state.sortDir = (key === "price" || key === "ai") ? "desc" : "asc";
+    }
+    StorageEngine.saveState(this.state);
+    this.syncSortIndicators();
+    this.renderAll();
+  },
+
+  syncSortIndicators() {
+    const { sortKey, sortDir, groupedView } = this.state;
+    const arrowChar = sortDir === "asc" ? "▲" : "▼";
+
+    document.querySelectorAll(".sort-pill").forEach(pill => {
+      const k = pill.dataset.sortKey;
+      const arrowSpan = pill.querySelector(".sort-arrow");
+      if (k === sortKey) {
+        pill.classList.add("active");
+        if (arrowSpan) arrowSpan.textContent = arrowChar;
+      } else {
+        pill.classList.remove("active");
+        if (arrowSpan) arrowSpan.textContent = "";
+      }
+    });
+
+    document.querySelectorAll(".stock-table th.sortable").forEach(th => {
+      const k = th.dataset.sortKey;
+      const arrowSpan = th.querySelector(".sort-arrow");
+      if (k === sortKey) {
+        th.classList.add("sort-active");
+        if (arrowSpan) arrowSpan.textContent = arrowChar;
+      } else {
+        th.classList.remove("sort-active");
+        if (arrowSpan) arrowSpan.textContent = "";
+      }
+    });
+
+    const grpBtn = document.getElementById("btnToggleGrouped");
+    if (grpBtn) {
+      grpBtn.textContent = groupedView ? "View: Grouped by Tier" : "View: Flat Sorted List";
+    }
+  },
+
+  compareStocks(a, b) {
+    const { sortKey, sortDir } = this.state;
+    const mult = sortDir === "asc" ? 1 : -1;
+
+    const pctA = ((a.currentPrice - a.beforePrice) / a.beforePrice) * 100;
+    const pctB = ((b.currentPrice - b.beforePrice) / b.beforePrice) * 100;
+    const dolA = a.currentPrice - a.beforePrice;
+    const dolB = b.currentPrice - b.beforePrice;
+
+    switch (sortKey) {
+      case "ticker":
+        return a.ticker.localeCompare(b.ticker) * mult;
+      case "before":
+        return (a.beforePrice - b.beforePrice) * mult;
+      case "price":
+        return (a.currentPrice - b.currentPrice) * mult;
+      case "dollar":
+        return (dolA - dolB) * mult;
+      case "pct":
+        return (pctA - pctB) * mult;
+      case "ai": {
+        const aHas = typeof a.aiScore === "number";
+        const bHas = typeof b.aiScore === "number";
+        if (!aHas && !bHas) return a.ticker.localeCompare(b.ticker);
+        if (!aHas) return 1;
+        if (!bHas) return -1;
+        return (a.aiScore - b.aiScore) * mult;
+      }
+      case "tier": {
+        const ordA = TIER_CONFIG[a.category]?.order ?? 99;
+        const ordB = TIER_CONFIG[b.category]?.order ?? 99;
+        if (ordA !== ordB) return (ordA - ordB) * mult;
+        return pctA - pctB;
+      }
+      default:
+        return (pctA - pctB) * mult;
+    }
+  },
+
+  getFilteredStocks() {
+    let list = [...this.state.stocks];
+    const f = this.state.activeFilter;
+
+    if (f === "T1" || f === "T2" || f === "T3") {
+      list = list.filter(s => s.category.startsWith(f + "_"));
+    } else if (f === "HV" || f === "SV") {
+      list = list.filter(s => s.category.endsWith("_" + f));
+    }
+
+    if (this.state.searchQuery.trim() !== "") {
+      const q = this.state.searchQuery.trim().toLowerCase();
+      list = list.filter(s =>
+        s.ticker.toLowerCase().includes(q) ||
+        s.name.toLowerCase().includes(q) ||
+        s.sector.toLowerCase().includes(q)
+      );
+    }
+
+    if (this.state.groupedView) {
+      list.sort((a, b) => {
+        const ordA = TIER_CONFIG[a.category]?.order ?? 99;
+        const ordB = TIER_CONFIG[b.category]?.order ?? 99;
+        if (ordA !== ordB) return ordA - ordB;
+        return this.compareStocks(a, b);
+      });
+    } else {
+      list.sort((a, b) => this.compareStocks(a, b));
+    }
+
+    return list;
+  },
+
+  /* ---------------- KPI & Watchlist Rendering ---------------- */
+  computeFundMetrics(list) {
+    const source = Array.isArray(list) && list.length > 0 ? list : this.state.stocks;
+    if (!source || source.length === 0) {
+      return {
+        capCount: 0,
+        avgPct: 0,
+        avgDol: 0,
+        worst: null,
+        worstPct: 0,
+        worstDol: 0,
+        topAi: null
+      };
+    }
+
+    let sumPct = 0;
+    let sumDol = 0;
+    let worst = source[0];
+    let worstPct = ((worst.currentPrice - worst.beforePrice) / worst.beforePrice) * 100;
+    let topAi = null;
+
+    source.forEach(s => {
+      const d = s.currentPrice - s.beforePrice;
+      const p = (d / s.beforePrice) * 100;
+      sumPct += p;
+      sumDol += d;
+      if (p < worstPct) {
+        worst = s;
+        worstPct = p;
+      }
+      if (typeof s.aiScore === "number" && (!topAi || s.aiScore > topAi.aiScore)) {
+        topAi = s;
+      }
+    });
+
+    return {
+      capCount: this.state.stocks.length,
+      avgPct: sumPct / source.length,
+      avgDol: sumDol / source.length,
+      worst,
+      worstPct,
+      worstDol: worst.currentPrice - worst.beforePrice,
+      topAi
+    };
+  },
+
+  renderKPIs(filtered) {
+    const capCount = this.state.stocks.length;
+    document.getElementById("kpiCount").textContent = `${capCount} / ${APP_CONFIG.maxTickers}`;
+    const addBadge = document.getElementById("addCapBadge");
+    if (addBadge) {
+      addBadge.textContent = `(${capCount} / ${APP_CONFIG.maxTickers})`;
+      addBadge.style.color = capCount >= APP_CONFIG.maxTickers ? "var(--accent-rose)" : "var(--accent-cyan)";
+    }
+
+    const list = filtered.length > 0 ? filtered : this.state.stocks;
+    const filterNames = {
+      ALL: `${filtered.length} shown • 6 Volatility Tiers`,
+      T1: "Tier 1 (>$165) Cohort",
+      T2: "Tier 2 ($65-$160) Cohort",
+      T3: "Tier 3 ($5-$30) Cohort",
+      HV: "High-Volatility Regime",
+      SV: "Steady Downtrend Regime"
+    };
+    document.getElementById("kpiSubCount").textContent = filterNames[this.state.activeFilter] || "Filtered Cohort";
+
+    if (list.length === 0) return;
+
+    const { avgPct, avgDol, worst, worstPct, worstDol, topAi } = this.computeFundMetrics(list);
+
+    const kpiAvgPct = document.getElementById("kpiAvgPct");
+    kpiAvgPct.textContent = `${avgPct >= 0 ? "+" : ""}${avgPct.toFixed(1)}%`;
+    kpiAvgPct.className = `kpi-value ${avgPct <= 0 ? "neg" : "pos"}`;
+
+    const kpiAvgDollar = document.getElementById("kpiAvgDollar");
+    kpiAvgDollar.textContent = `${avgDol >= 0 ? "+" : "-"}$${Math.abs(avgDol).toFixed(2)}`;
+    kpiAvgDollar.className = `kpi-value ${avgDol <= 0 ? "neg" : "pos"}`;
+
+    document.getElementById("kpiWorst").textContent = `${worst.ticker} (${worstPct.toFixed(1)}%)`;
+    document.getElementById("kpiWorstSub").textContent = `${worstDol >= 0 ? "+" : "-"}$${Math.abs(worstDol).toFixed(2)} per share`;
+
+    document.getElementById("kpiTopAi").textContent = topAi
+      ? `${topAi.ticker} (${topAi.aiScore} / ${topAi.aiLetter})`
+      : "N/A";
+  },
+
+  renderWatchlist(filtered) {
+    const tbody = document.getElementById("watchlistBody");
+    document.getElementById("visibleCountBadge").textContent = `${filtered.length} Symbols`;
+    tbody.innerHTML = "";
+
+    let lastCategory = null;
+    const showGroupHeaders = this.state.groupedView;
+
+    filtered.forEach(stock => {
+      if (showGroupHeaders && stock.category !== lastCategory) {
+        lastCategory = stock.category;
+        const catMeta = TIER_CONFIG[stock.category];
+        const grpTr = document.createElement("tr");
+        grpTr.className = "group-divider-row";
+        grpTr.innerHTML = `<td colspan="9">${catMeta ? catMeta.label : stock.category}</td>`;
+        tbody.appendChild(grpTr);
+      }
+
+      const dollarChg = stock.currentPrice - stock.beforePrice;
+      const pctChg = (dollarChg / stock.beforePrice) * 100;
+      const isHV = stock.category.endsWith("_HV");
+      const isSelected = stock.ticker === this.state.selectedTicker;
+
+      let gradeClass = "grade-na";
+      if (typeof stock.aiScore === "number") {
+        gradeClass = stock.aiScore >= 80 ? "grade-b" : stock.aiScore >= 72 ? "grade-c" : "grade-d";
+      }
+
+      const tr = document.createElement("tr");
+      tr.className = `stock-row ${isSelected ? "selected" : ""}`;
+      tr.innerHTML = `
+        <td>
+          <div class="ticker-cell">
+            <span class="ticker-sym">${stock.ticker}</span>
+            <span class="company-sub" title="${stock.name}">${stock.name}</span>
+          </div>
+        </td>
+        <td>
+          <span class="badge ${isHV ? "badge-hv" : "badge-sv"}">
+            ${TIER_CONFIG[stock.category]?.short || stock.category}
+          </span>
+        </td>
+        <td style="font-family:var(--font-mono); color:var(--text-secondary);">$${stock.beforePrice.toFixed(2)}</td>
+        <td style="font-family:var(--font-mono); font-weight:700;">$${stock.currentPrice.toFixed(2)}</td>
+        <td style="font-family:var(--font-mono); font-weight:700;" class="${dollarChg <= 0 ? "neg" : "pos"}">
+          ${dollarChg >= 0 ? "+" : "-"}$${Math.abs(dollarChg).toFixed(2)}
+        </td>
+        <td style="font-family:var(--font-mono); font-weight:700;" class="${pctChg <= 0 ? "neg" : "pos"}">
+          ${pctChg >= 0 ? "+" : ""}${pctChg.toFixed(1)}%
+        </td>
+        <td><canvas class="spark-canvas"></canvas></td>
+        <td>
+          <span class="grade-pill ${gradeClass}">
+            ${stock.aiScore !== null ? `${stock.aiScore} (${stock.aiLetter})` : "N/A"}
+          </span>
+        </td>
+        <td>
+          <div class="row-actions">
+            <button class="icon-btn edit" data-edit="${stock.ticker}" title="Edit ${stock.ticker}">&#9998;</button>
+            <button class="icon-btn del" data-remove="${stock.ticker}" title="Delete ${stock.ticker}">&times;</button>
+          </div>
+        </td>
+      `;
+
+      tr.addEventListener("click", (e) => {
+        if (e.target.closest("[data-remove]") || e.target.closest("[data-edit]")) return;
+        this.state.selectedTicker = stock.ticker;
+        CanvasChartEngine.hoveredDetailIdx = -1;
+        StorageEngine.saveState(this.state);
+        this.renderAll();
+      });
+
+      tr.querySelector("[data-edit]").addEventListener("click", (e) => {
+        e.stopPropagation();
+        this.openEditModal(stock.ticker);
+      });
+
+      tr.querySelector("[data-remove]").addEventListener("click", (e) => {
+        e.stopPropagation();
+        this.removeStock(stock.ticker);
+      });
+
+      tbody.appendChild(tr);
+      CanvasChartEngine.renderSparkline(tr.querySelector("canvas"), stock);
+    });
+  },
+
+  renderProfile() {
+    const container = document.getElementById("profileBody");
+    const stock = this.state.stocks.find(s => s.ticker === this.state.selectedTicker) || this.state.stocks[0];
+
+    if (!stock) {
+      container.innerHTML = `<p style="color:var(--text-secondary);">No stock selected. Click "+ Add Ticker" or reset defaults.</p>`;
+      return;
+    }
+
+    const tfKey = this.state.selectedTimeframe || "6M";
+    const tfMeta = TIMEFRAME_CONFIG[tfKey] || TIMEFRAME_CONFIG["6M"];
+    const { series, isLive } = CurveGenerator.getSeriesForTimeframe(stock, tfKey);
+
+    const periodStart = series[0].price;
+    const periodEnd = series[series.length - 1].price;
+    const periodDollarChg = periodEnd - periodStart;
+    const periodPctChg = (periodDollarChg / Math.max(0.01, periodStart)) * 100;
+    const prices = series.map(p => p.price);
+    const periodHigh = Math.max(...prices);
+    const periodLow = Math.min(...prices);
+
+    const isHV = stock.category.endsWith("_HV");
+    const catInfo = TIER_CONFIG[stock.category] || { tier: "Custom Tier", regime: "Downtrend" };
+
+    const tfButtonsHtml = Object.keys(TIMEFRAME_CONFIG).map(key => {
+      const active = key === tfKey ? "active" : "";
+      return `<button type="button" class="tf-btn ${active}" data-tf="${key}">${TIMEFRAME_CONFIG[key].label}</button>`;
+    }).join("");
+
+    container.innerHTML = `
+      <div class="profile-hero">
+        <div class="profile-title">
+          <h3>
+            ${stock.ticker} &mdash; ${stock.name}
+            <span class="badge ${isHV ? "badge-hv" : "badge-sv"}">${catInfo.regime}</span>
+          </h3>
+          <div class="profile-meta">${stock.sector} &bull; ${catInfo.tier} &bull; Beta ${stock.beta || "1.35"}</div>
+        </div>
+        <div class="profile-price-box">
+          <div class="profile-current">$${stock.currentPrice.toFixed(2)}</div>
+          <div class="profile-delta ${periodDollarChg <= 0 ? "neg" : "pos"}">
+            ${periodDollarChg >= 0 ? "+" : "-"}$${Math.abs(periodDollarChg).toFixed(2)} (${periodPctChg >= 0 ? "+" : ""}${periodPctChg.toFixed(1)}%) ${tfMeta.label}
+          </div>
+        </div>
+      </div>
+
+      <div class="timeframe-bar">
+        <div class="tf-buttons" id="tfButtonsGroup">
+          ${tfButtonsHtml}
+        </div>
+        <span class="tf-source-tag">${isLive ? "LIVE YAHOO" : "SIMULATED ENGINE"}</span>
+      </div>
+
+      <div class="detail-chart-box">
+        <canvas id="detailTrajectoryCanvas"></canvas>
+      </div>
+
+      <div class="period-stats-strip">
+        <div class="p-stat">
+          <div class="p-stat-label">${tfMeta.label} Open &rarr; Now</div>
+          <div class="p-stat-val">$${periodStart.toFixed(2)} &rarr; $${periodEnd.toFixed(2)}</div>
+        </div>
+        <div class="p-stat">
+          <div class="p-stat-label">${tfMeta.label} Return</div>
+          <div class="p-stat-val ${periodDollarChg <= 0 ? "neg" : "pos"}">
+            ${periodDollarChg >= 0 ? "+" : "-"}$${Math.abs(periodDollarChg).toFixed(2)} (${periodPctChg >= 0 ? "+" : ""}${periodPctChg.toFixed(1)}%)
+          </div>
+        </div>
+        <div class="p-stat">
+          <div class="p-stat-label">${tfMeta.label} Range (L - H)</div>
+          <div class="p-stat-val">$${periodLow.toFixed(2)} - $${periodHigh.toFixed(2)}</div>
+        </div>
+        <div class="p-stat">
+          <div class="p-stat-label">6M Cohort Draw</div>
+          <div class="p-stat-val neg">
+            ${(((stock.currentPrice - stock.beforePrice) / stock.beforePrice) * 100).toFixed(1)}%
+          </div>
+        </div>
+      </div>
+
+      <div class="ai-strategy-card">
+        <div class="gauge-wrap">
+          <canvas id="aiGaugeCanvas"></canvas>
+        </div>
+        <div class="ai-strategy-text">
+          <h4>Forward AI Strategy &amp; Execution Grade</h4>
+          <p>${stock.aiStrategy || "No info available on a defined forward AI strategy."}</p>
+        </div>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric-box">
+          <div class="m-label">Market Cap</div>
+          <div class="m-val">${stock.marketCap || "N/A"}</div>
+        </div>
+        <div class="metric-box">
+          <div class="m-label">52W High / Low</div>
+          <div class="m-val">$${(stock.beforePrice * 1.06).toFixed(0)} / $${(stock.currentPrice * 0.92).toFixed(0)}</div>
+        </div>
+        <div class="metric-box">
+          <div class="m-label">Forward P/E</div>
+          <div class="m-val">${stock.pe || "N/A"}</div>
+        </div>
+        <div class="metric-box">
+          <div class="m-label">Volatility Beta</div>
+          <div class="m-val">${stock.beta || "1.35"}</div>
+        </div>
+        <div class="metric-box">
+          <div class="m-label">Inst. Ownership</div>
+          <div class="m-val">${stock.instOwnership || "74.5%"}</div>
+        </div>
+        <div class="metric-box">
+          <div class="m-label">Avg Daily Vol</div>
+          <div class="m-val">${stock.avgVol || "N/A"}</div>
+        </div>
+      </div>
+
+      <div class="fund-box">
+        <h4>Institutional &amp; Top ETF / Fund Holders</h4>
+        <div class="fund-tags">
+          ${(stock.funds || ["VTI (Vanguard Total)", "SPY (S&P 500)", "Institutional Funds"]).map(f => `<span class="fund-tag">${f}</span>`).join("")}
+        </div>
+        <p style="font-size:11.5px; color:var(--text-secondary); margin-top:3px;">
+          <strong>Key Downtrend Catalyst:</strong> ${stock.catalyst || "6-month valuation and sector multiple compression."}
+        </p>
+      </div>
+    `;
+
+    const tfGroup = document.getElementById("tfButtonsGroup");
+    if (tfGroup) {
+      tfGroup.addEventListener("click", (e) => {
+        const btn = e.target.closest(".tf-btn");
+        if (!btn) return;
+        const nextTf = btn.dataset.tf;
+        if (nextTf && nextTf !== this.state.selectedTimeframe) {
+          this.state.selectedTimeframe = nextTf;
+          CanvasChartEngine.hoveredDetailIdx = -1;
+          StorageEngine.saveState(this.state);
+          this.renderProfile();
+        }
+      });
+    }
+
+    const detailCanvas = document.getElementById("detailTrajectoryCanvas");
+    const gaugeCanvas = document.getElementById("aiGaugeCanvas");
+
+    CanvasChartEngine.renderDetailTrajectory(detailCanvas, stock, tfKey);
+    CanvasChartEngine.renderAiGauge(gaugeCanvas, stock.aiScore, stock.aiLetter);
+
+    detailCanvas.addEventListener("mousemove", (e) => {
+      const rect = detailCanvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      let nearest = -1;
+      let minDist = Infinity;
+      CanvasChartEngine.detailPoints.forEach((pt, idx) => {
+        const d = Math.abs(pt.x - mx);
+        if (d < minDist) {
+          minDist = d;
+          nearest = idx;
+        }
+      });
+      if (nearest !== CanvasChartEngine.hoveredDetailIdx) {
+        CanvasChartEngine.hoveredDetailIdx = nearest;
+        CanvasChartEngine.renderDetailTrajectory(detailCanvas, stock, tfKey);
+      }
+    });
+
+    detailCanvas.addEventListener("mouseleave", () => {
+      CanvasChartEngine.hoveredDetailIdx = -1;
+      CanvasChartEngine.renderDetailTrajectory(detailCanvas, stock, tfKey);
+    });
+  },
+
+  /* ---------------- Full-Screen Zero-Scrollbar Live Ticker Mode ---------------- */
+  openLiveTicker() {
+    const overlay = document.getElementById("liveTickerOverlay");
+    overlay.classList.add("open");
+    this.updateLiveCountdownLabel();
+    this.renderLiveTickerStage();
+  },
+
+  closeLiveTicker() {
+    document.getElementById("liveTickerOverlay").classList.remove("open");
+  },
+
+  syncLiveViewButtons() {
+    document.querySelectorAll("#ltViewSwitcher .lt-view-btn").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.ltView === this.state.liveViewMode);
+    });
+  },
+
+  getTodayOpenPrice(stock) {
+    if (stock.tfHistory && Array.isArray(stock.tfHistory["1D"]) && stock.tfHistory["1D"].length > 0) {
+      return Number(stock.tfHistory["1D"][0].price);
+    }
+    const daySeries = CurveGenerator.getSeriesForTimeframe(stock, "1D").series;
+    return Number(daySeries[0].price);
+  },
+
+  renderLiveFundOverview() {
+    const el = document.getElementById("ltFundOverview");
+    if (!el) return;
+    const { capCount, avgPct, avgDol, worst, worstPct, topAi } = this.computeFundMetrics(this.state.stocks);
+    const pctStr = `${avgPct >= 0 ? "+" : ""}${avgPct.toFixed(1)}%`;
+    const dolStr = `${avgDol >= 0 ? "+" : "-"}$${Math.abs(avgDol).toFixed(2)}`;
+    const worstStr = worst ? `${worst.ticker} (${worstPct.toFixed(1)}%)` : "N/A";
+    const topAiStr = topAi ? `${topAi.ticker} (${topAi.aiScore}/${topAi.aiLetter})` : "N/A";
+
+    el.innerHTML = `
+      <span class="lt-fund-stat"><span class="lt-fund-lbl">Fund</span><span style="color:#f8fafc;">${capCount}/${APP_CONFIG.maxTickers}</span></span>
+      <span class="lt-fund-stat"><span class="lt-fund-lbl">6M Avg %</span><span class="${avgPct >= 0 ? "lt-up-text" : "lt-down-text"}">${pctStr}</span></span>
+      <span class="lt-fund-stat"><span class="lt-fund-lbl">6M Avg $</span><span class="${avgDol >= 0 ? "lt-up-text" : "lt-down-text"}">${dolStr}</span></span>
+      <span class="lt-fund-stat"><span class="lt-fund-lbl">Max Draw</span><span class="lt-down-text">${worstStr}</span></span>
+      <span class="lt-fund-stat"><span class="lt-fund-lbl">Top AI</span><span style="color:var(--accent-cyan);">${topAiStr}</span></span>
+    `;
+  },
+
+  renderLiveTickerStage() {
+    const stage = document.getElementById("ltStage");
+    if (!stage) return;
+    this.updateLiveCountdownLabel();
+    this.renderLiveFundOverview();
+
+    const view = this.state.liveViewMode || "columns";
+    stage.className = `lt-stage mode-${view}`;
+
+    const fmtDollar = (val) => `${val >= 0 ? "+" : "-"}$${Math.abs(val).toFixed(2)}`;
+    const fmtPct = (val) => `${val >= 0 ? "+" : ""}${val.toFixed(1)}%`;
+    const dirClass = (val) => (val >= 0 ? "lt-up-text" : "lt-down-text");
+    const dirArrow = (val) => (val >= 0 ? "▲" : "▼");
+
+    const enriched = this.state.stocks.map(s => {
+      const dol6m = s.currentPrice - s.beforePrice;
+      const pct6m = (dol6m / Math.max(0.01, s.beforePrice)) * 100;
+      const todayOpen = this.getTodayOpenPrice(s);
+      const dolDay = s.currentPrice - todayOpen;
+      const pctDay = (dolDay / Math.max(0.01, todayOpen)) * 100;
+      const isHV = s.category.endsWith("_HV");
+      const group = TIER_CONFIG[s.category]?.group || "T2";
+      const boxTone = (dol6m >= 0 && dolDay >= 0) ? "lt-up" : "lt-down";
+      return { ...s, dol6m, pct6m, todayOpen, dolDay, pctDay, isHV, group, boxTone };
+    });
+
+    const breadthEl = document.getElementById("ltBreadthMeta");
+    if (breadthEl) {
+      const upCount = enriched.filter(x => x.boxTone === "lt-up").length;
+      const downCount = enriched.length - upCount;
+      breadthEl.innerHTML = `<span class="lt-breadth-chip"><span class="lt-up-text">▲ ${upCount}</span><span class="lt-down-text">▼ ${downCount}</span></span>`;
+    }
+
+    if (view === "columns") {
+      const cols = [
+        { key: "T1", title: "TIER 1 (>$165)" },
+        { key: "T2", title: "TIER 2 ($65-$160)" },
+        { key: "T3", title: "TIER 3 ($5-$30)" }
+      ];
+
+      stage.innerHTML = cols.map(col => {
+        const items = enriched.filter(x => x.group === col.key);
+        const hvItems = items.filter(x => x.isHV);
+        const svItems = items.filter(x => !x.isHV);
+
+        const renderCards = (arr) => arr.map(it => `
+          <div class="lt-card ${it.isHV ? "hv" : "sv"} ${it.boxTone}">
+            <div class="lt-card-top">
+              <span class="lt-sym">${it.ticker}</span>
+              <span class="lt-px ${dirClass(it.dolDay)}">$${it.currentPrice.toFixed(2)}</span>
+            </div>
+            <div class="lt-card-bot">
+              <span class="lt-6m-ref">6M</span>
+              <span class="lt-chg-pair ${dirClass(it.dol6m)}">${dirArrow(it.dol6m)} ${fmtDollar(it.dol6m)} (${fmtPct(it.pct6m)})</span>
+            </div>
+            <div class="lt-card-bot">
+              <span class="lt-6m-ref">1D</span>
+              <span class="lt-chg-pair ${dirClass(it.dolDay)}">${dirArrow(it.dolDay)} ${fmtDollar(it.dolDay)} (${fmtPct(it.pctDay)})</span>
+            </div>
+          </div>
+        `).join("");
+
+        return `
+          <div class="lt-tier-col">
+            <div class="lt-tier-col-header">
+              <span>${col.title} (${items.length})</span>
+            </div>
+            <div class="lt-regime-split">
+              <div class="lt-regime-block">
+                <div class="lt-regime-label hv"><span>High Volatility</span><span>${hvItems.length}</span></div>
+                <div class="lt-cards-flex">${renderCards(hvItems)}</div>
+              </div>
+              <div class="lt-regime-block">
+                <div class="lt-regime-label sv"><span>Steady Downtrend</span><span>${svItems.length}</span></div>
+                <div class="lt-cards-flex">${renderCards(svItems)}</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+      return;
+    }
+
+    if (view === "matrix") {
+      const sections = ["T1_HV", "T1_SV", "T2_HV", "T2_SV", "T3_HV", "T3_SV"];
+      stage.innerHTML = sections.map(catKey => {
+        const meta = TIER_CONFIG[catKey];
+        const items = enriched.filter(x => x.category === catKey);
+        return `
+          <div class="lt-matrix-sec">
+            <div class="lt-matrix-hdr">
+              <span>${meta.label}</span>
+              <span>${items.length}</span>
+            </div>
+            <div class="lt-matrix-items">
+              ${items.map(it => `
+                <div class="lt-chip ${it.boxTone}">
+                  <div class="lt-chip-line1">
+                    <span>${it.ticker}</span>
+                    <span class="${dirClass(it.dolDay)}">$${it.currentPrice.toFixed(2)}</span>
+                  </div>
+                  <div class="lt-chip-line2">
+                    <span class="lt-6m-ref">6M</span>
+                    <span class="lt-chg-pair ${dirClass(it.dol6m)}">${dirArrow(it.dol6m)} ${fmtDollar(it.dol6m)} (${fmtPct(it.pct6m)})</span>
+                  </div>
+                  <div class="lt-chip-line2">
+                    <span class="lt-6m-ref">1D</span>
+                    <span class="lt-chg-pair ${dirClass(it.dolDay)}">${dirArrow(it.dolDay)} ${fmtDollar(it.dolDay)} (${fmtPct(it.pctDay)})</span>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        `;
+      }).join("");
+      return;
+    }
+
+    // MODE 3: LIST TAPE
+    stage.innerHTML = enriched.map(it => `
+      <div class="lt-list-row ${it.boxTone}">
+        <div class="lt-list-left">
+          <span class="lt-list-sym">${it.ticker}</span>
+          <span class="lt-list-tier">${TIER_CONFIG[it.category]?.short || it.category}</span>
+        </div>
+        <div class="lt-list-right">
+          <span class="lt-list-px ${dirClass(it.dolDay)}">$${it.currentPrice.toFixed(2)}</span>
+          <span class="lt-list-chg ${dirClass(it.dol6m)}">6M ${dirArrow(it.dol6m)} ${fmtDollar(it.dol6m)} (${fmtPct(it.pct6m)})</span>
+          <span class="lt-list-chg ${dirClass(it.dolDay)}">1D ${dirArrow(it.dolDay)} ${fmtDollar(it.dolDay)} (${fmtPct(it.pctDay)})</span>
+        </div>
+      </div>
+    `).join("");
+  },
+
+  renderAll() {
+    const filtered = this.getFilteredStocks();
+    this.renderKPIs(filtered);
+    this.renderWatchlist(filtered);
+    this.renderProfile();
+
+    const mainCanvas = document.getElementById("revvMainCanvas");
+    CanvasChartEngine.renderMainChart(mainCanvas, filtered, this.state.chartMode, this.state.selectedTicker);
+
+    if (document.getElementById("liveTickerOverlay")?.classList.contains("open")) {
+      this.renderLiveTickerStage();
+    }
+  },
+
+  /* ---------------- CRUD Operations (50-Ticker Cap + Delete Alert) ---------------- */
+  openEditModal(ticker) {
+    const stock = this.state.stocks.find(s => s.ticker === ticker);
+    if (!stock) return;
+
+    document.getElementById("editOriginalTicker").value = stock.ticker;
+    document.getElementById("editSymbol").value = stock.ticker;
+    document.getElementById("editCategory").value = stock.category;
+    document.getElementById("editName").value = stock.name;
+    document.getElementById("editBefore").value = stock.beforePrice;
+    document.getElementById("editCurrent").value = stock.currentPrice;
+    document.getElementById("editSector").value = stock.sector || "Equities";
+    document.getElementById("editAiScore").value = stock.aiScore !== null ? stock.aiScore : "";
+    document.getElementById("editAiStrategy").value = stock.aiStrategy || "";
+    document.getElementById("editCatalyst").value = stock.catalyst || "";
+
+    document.getElementById("editModal").classList.add("open");
+  },
+
+  removeStock(ticker) {
+    const idx = this.state.stocks.findIndex(s => s.ticker === ticker);
+    if (idx === -1) return;
+
+    const confirmed = window.confirm(
+      `Delete Confirmation Alert:\n\nAre you sure you want to remove ${ticker} (${this.state.stocks[idx].name}) from the RevV Alpha Tracker fund?`
+    );
+    if (!confirmed) return;
+
+    const removedItem = JSON.parse(JSON.stringify(this.state.stocks[idx]));
+    this.lastDeleted = { item: removedItem, index: idx };
+
+    this.state.stocks.splice(idx, 1);
+    if (this.state.selectedTicker === ticker) {
+      this.state.selectedTicker = this.state.stocks[0]?.ticker || "";
+    }
+    StorageEngine.saveState(this.state);
+    this.renderAll();
+
+    this.toast(`Deleted ${ticker}.`, () => {
+      if (!this.lastDeleted) return;
+      if (this.state.stocks.length >= APP_CONFIG.maxTickers) {
+        this.toast(`Cannot restore: fund is already at the ${APP_CONFIG.maxTickers}-ticker limit.`);
+        return;
+      }
+      const { item, index } = this.lastDeleted;
+      this.state.stocks = this.state.stocks.filter(s => s.ticker !== item.ticker);
+      this.state.stocks.splice(Math.min(index, this.state.stocks.length), 0, item);
+      this.state.selectedTicker = item.ticker;
+      this.lastDeleted = null;
+      StorageEngine.saveState(this.state);
+      this.renderAll();
+      this.toast(`Restored ${item.ticker}.`);
+    });
+  },
+
+  scoreToLetter(score) {
+    if (score >= 93) return "A";
+    if (score >= 90) return "A-";
+    if (score >= 87) return "B+";
+    if (score >= 83) return "B";
+    if (score >= 80) return "B-";
+    if (score >= 77) return "C+";
+    if (score >= 73) return "C";
+    if (score >= 70) return "C-";
+    if (score >= 67) return "D+";
+    if (score >= 60) return "D";
+    return "F";
+  },
+
+  async syncQuotes(singleTicker = null, isAuto = false) {
+    this.updateFeedBadge("SYNCING");
+    const activeTf = this.state.selectedTimeframe || "6M";
+    const keys = {
+      finnhubKey: this.state.finnhubKey,
+      alphaVantageKey: this.state.alphaVantageKey
+    };
+
+    const targets = singleTicker
+      ? this.state.stocks.filter(s => s.ticker === singleTicker)
+      : this.state.stocks;
+
+    let liveSourceHit = null;
+    const batchSize = 6;
+
+    for (let i = 0; i < targets.length; i += batchSize) {
+      const batch = targets.slice(i, i + batchSize);
+      await Promise.all(batch.map(async (stock) => {
+        const tfToFetch = singleTicker ? activeTf : "6M";
+        const quote = await MarketDataService.fetchQuoteWithCascade(stock, keys, tfToFetch);
+        stock.currentPrice = quote.currentPrice;
+        if (quote.beforePrice) stock.beforePrice = quote.beforePrice;
+        if (quote.history) {
+          if (!stock.tfHistory) stock.tfHistory = {};
+          stock.tfHistory[tfToFetch] = quote.history;
+        }
+        if (quote.source && quote.source.startsWith("LIVE")) {
+          liveSourceHit = quote.source;
+        }
+      }));
+    }
+
+    const finalMode = liveSourceHit || "SIMULATED";
+    this.updateFeedBadge(finalMode);
+    this.nextSyncAt = Date.now() + APP_CONFIG.autoSyncIntervalMs;
+    StorageEngine.saveState(this.state);
+    this.renderAll();
+
+    if (!isAuto) {
+      if (liveSourceHit) {
+        this.toast(`Synced quotes via ${liveSourceHit}.`);
+      } else {
+        this.toast("External proxies unavailable — keeping cached/baseline quotes.");
+      }
+    }
+  },
+
+  bindEvents() {
+    document.getElementById("btnOpenLiveTicker").addEventListener("click", () => this.openLiveTicker());
+    document.getElementById("ltCloseBtn").addEventListener("click", () => this.closeLiveTicker());
+    document.getElementById("ltSyncNowBtn").addEventListener("click", () => this.syncQuotes(null, false));
+    document.getElementById("btnWakeLock").addEventListener("click", () => this.toggleWakeLock());
+    document.getElementById("ltWakeBtn").addEventListener("click", () => this.toggleWakeLock());
+
+    document.addEventListener("visibilitychange", async () => {
+      if (document.visibilityState === "visible" && this.wakeLockRequested && !this.wakeLockSentinel) {
+        await this.acquireWakeLock();
+        this.syncWakeLockUI();
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        this.closeLiveTicker();
+      } else if ((e.key === "l" || e.key === "L") && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) {
+        const ov = document.getElementById("liveTickerOverlay");
+        if (ov.classList.contains("open")) this.closeLiveTicker();
+        else this.openLiveTicker();
+      }
+    });
+
+    document.getElementById("ltViewSwitcher").addEventListener("click", (e) => {
+      const btn = e.target.closest(".lt-view-btn");
+      if (!btn) return;
+      this.state.liveViewMode = btn.dataset.ltView;
+      this.syncLiveViewButtons();
+      StorageEngine.saveState(this.state);
+      this.renderLiveTickerStage();
+    });
+
+    document.getElementById("categoryTabs").addEventListener("click", (e) => {
+      const btn = e.target.closest(".tab-btn");
+      if (!btn) return;
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      this.state.activeFilter = btn.dataset.filter;
+      CanvasChartEngine.hoveredMainIdx = -1;
+      this.renderAll();
+    });
+
+    document.getElementById("sortPillsBar").addEventListener("click", (e) => {
+      const pill = e.target.closest(".sort-pill");
+      if (!pill) return;
+      this.toggleSort(pill.dataset.sortKey);
+    });
+
+    document.querySelector(".stock-table thead").addEventListener("click", (e) => {
+      const th = e.target.closest("th.sortable");
+      if (!th) return;
+      this.toggleSort(th.dataset.sortKey);
+    });
+
+    document.getElementById("btnToggleGrouped").addEventListener("click", () => {
+      this.state.groupedView = !this.state.groupedView;
+      StorageEngine.saveState(this.state);
+      this.syncSortIndicators();
+      this.renderAll();
+    });
+
+    document.getElementById("searchInput").addEventListener("input", (e) => {
+      this.state.searchQuery = e.target.value;
+      this.renderAll();
+    });
+
+    document.getElementById("chartMetricMode").addEventListener("change", (e) => {
+      this.state.chartMode = e.target.value;
+      this.renderAll();
+    });
+
+    const mainCanvas = document.getElementById("revvMainCanvas");
+    mainCanvas.addEventListener("mousemove", (e) => {
+      const rect = mainCanvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const idx = CanvasChartEngine.mainHitBoxes.findIndex(hb => mx >= hb.x && mx <= hb.x + hb.w);
+      if (idx !== CanvasChartEngine.hoveredMainIdx) {
+        CanvasChartEngine.hoveredMainIdx = idx;
+        CanvasChartEngine.renderMainChart(mainCanvas, this.getFilteredStocks(), this.state.chartMode, this.state.selectedTicker);
+      }
+    });
+
+    mainCanvas.addEventListener("mouseleave", () => {
+      CanvasChartEngine.hoveredMainIdx = -1;
+      CanvasChartEngine.renderMainChart(mainCanvas, this.getFilteredStocks(), this.state.chartMode, this.state.selectedTicker);
+    });
+
+    mainCanvas.addEventListener("click", () => {
+      if (CanvasChartEngine.hoveredMainIdx >= 0) {
+        const hit = CanvasChartEngine.mainHitBoxes[CanvasChartEngine.hoveredMainIdx];
+        if (hit && hit.stock) {
+          this.state.selectedTicker = hit.stock.ticker;
+          StorageEngine.saveState(this.state);
+          this.renderAll();
+        }
+      }
+    });
+
+    document.getElementById("btnSyncLive").addEventListener("click", () => this.syncQuotes(null, false));
+    document.getElementById("btnRefreshSingle").addEventListener("click", () => {
+      if (this.state.selectedTicker) this.syncQuotes(this.state.selectedTicker, false);
+    });
+    document.getElementById("btnEditSelected").addEventListener("click", () => {
+      if (this.state.selectedTicker) this.openEditModal(this.state.selectedTicker);
+    });
+
+    // CREATE MODAL (SYMBOL ONLY -> AUTO-FETCH & CLASSIFY, MAX 50 CAP)
+    const addModal = document.getElementById("addModal");
+    const addSymbolInput = document.getElementById("inpSymbol");
+    const addStatusBox = document.getElementById("addAutoStatus");
+    const addSubmitBtn = document.getElementById("btnSubmitAdd");
+
+    document.getElementById("btnOpenAddModal").addEventListener("click", () => {
+      this.renderKPIs(this.getFilteredStocks());
+      addStatusBox.textContent = `Fund capacity: ${this.state.stocks.length} / ${APP_CONFIG.maxTickers} tickers. Enter a symbol to fetch and classify.`;
+      addModal.classList.add("open");
+      setTimeout(() => addSymbolInput.focus(), 40);
+    });
+    document.getElementById("btnCancelAdd").addEventListener("click", () => addModal.classList.remove("open"));
+
+    document.getElementById("quickSymbolChips").addEventListener("click", (e) => {
+      const chip = e.target.closest(".quick-chip");
+      if (!chip) return;
+      addSymbolInput.value = chip.dataset.sym;
+      document.getElementById("addTickerForm").requestSubmit();
+    });
+
+    document.getElementById("addTickerForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const ticker = addSymbolInput.value.trim().toUpperCase().replace(/[^A-Z0-9.-]/g, "");
+      if (!ticker) {
+        this.toast("Please enter a valid ticker symbol.");
+        return;
+      }
+
+      const alreadyExists = this.state.stocks.some(s => s.ticker === ticker);
+      if (!alreadyExists && this.state.stocks.length >= APP_CONFIG.maxTickers) {
+        addStatusBox.textContent = `Cap reached (${APP_CONFIG.maxTickers}/${APP_CONFIG.maxTickers}). Delete an existing ticker before adding a new one.`;
+        this.toast(`Fund cap reached (${APP_CONFIG.maxTickers} tickers max).`);
+        return;
+      }
+
+      addSubmitBtn.disabled = true;
+      addSubmitBtn.textContent = "Fetching...";
+      addStatusBox.textContent = `Fetching market data and classifying ${ticker}...`;
+
+      try {
+        const { profile, source } = await MarketDataService.fetchAndBuildSymbol(ticker, {
+          finnhubKey: this.state.finnhubKey,
+          alphaVantageKey: this.state.alphaVantageKey
+        });
+
+        this.state.stocks = this.state.stocks.filter(s => s.ticker !== ticker);
+        this.state.stocks.unshift(profile);
+        if (this.state.stocks.length > APP_CONFIG.maxTickers) {
+          this.state.stocks = this.state.stocks.slice(0, APP_CONFIG.maxTickers);
+        }
+        this.state.selectedTicker = ticker;
+        if (source && source.startsWith("LIVE")) {
+          this.updateFeedBadge(source);
+        }
+        StorageEngine.saveState(this.state);
+        e.target.reset();
+        addModal.classList.remove("open");
+        this.renderAll();
+
+        const tierLabel = TIER_CONFIG[profile.category]?.short || profile.category;
+        const aiText = profile.aiScore !== null ? `${profile.aiScore}/100 (${profile.aiLetter})` : "N/A";
+        this.toast(`Added ${ticker} (${this.state.stocks.length}/${APP_CONFIG.maxTickers}) -> ${tierLabel} | AI: ${aiText}`);
+      } finally {
+        addSubmitBtn.disabled = false;
+        addSubmitBtn.textContent = "Fetch & Add";
+      }
+    });
+
+    // UPDATE / EDIT MODAL
+    const editModal = document.getElementById("editModal");
+    document.getElementById("btnCancelEdit").addEventListener("click", () => editModal.classList.remove("open"));
+
+    document.getElementById("btnDeleteFromEdit").addEventListener("click", () => {
+      const origSym = document.getElementById("editOriginalTicker").value;
+      editModal.classList.remove("open");
+      if (origSym) this.removeStock(origSym);
+    });
+
+    document.getElementById("editTickerForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const origSym = document.getElementById("editOriginalTicker").value;
+      const ticker = document.getElementById("editSymbol").value.trim().toUpperCase();
+      const name = document.getElementById("editName").value.trim();
+      const category = document.getElementById("editCategory").value;
+      const beforePrice = parseFloat(document.getElementById("editBefore").value);
+      const currentPrice = parseFloat(document.getElementById("editCurrent").value);
+      const sector = document.getElementById("editSector").value.trim() || "Equities";
+      const aiScoreRaw = document.getElementById("editAiScore").value.trim();
+      const aiStrategyRaw = document.getElementById("editAiStrategy").value.trim();
+      const catalystRaw = document.getElementById("editCatalyst").value.trim();
+
+      if (!ticker || !name || Number.isNaN(beforePrice) || beforePrice <= 0 || Number.isNaN(currentPrice) || currentPrice <= 0) {
+        this.toast("Please enter valid numeric prices and company info.");
+        return;
+      }
+
+      const existingIdx = this.state.stocks.findIndex(s => s.ticker === origSym);
+      const baseRecord = existingIdx >= 0 ? this.state.stocks[existingIdx] : {};
+
+      const aiScore = aiScoreRaw !== "" ? Math.max(0, Math.min(100, parseInt(aiScoreRaw, 10))) : null;
+      const aiLetter = aiScore !== null ? this.scoreToLetter(aiScore) : "N/A";
+
+      const updatedRecord = {
+        ...baseRecord,
+        ticker,
+        name,
+        sector,
+        category,
+        beforePrice: Number(beforePrice.toFixed(2)),
+        currentPrice: Number(currentPrice.toFixed(2)),
+        aiScore,
+        aiLetter,
+        aiStrategy: aiStrategyRaw || "No info available on a defined forward AI strategy.",
+        catalyst: catalystRaw || baseRecord.catalyst || "Updated in RevV Alpha Tracker."
+      };
+
+      this.state.stocks = this.state.stocks.filter((s, i) => i === existingIdx || s.ticker !== ticker);
+      if (existingIdx >= 0) {
+        this.state.stocks[existingIdx] = updatedRecord;
+      } else {
+        this.state.stocks.unshift(updatedRecord);
+      }
+
+      this.state.selectedTicker = ticker;
+      StorageEngine.saveState(this.state);
+      editModal.classList.remove("open");
+      this.renderAll();
+      this.toast(`Updated ${ticker} ($${updatedRecord.currentPrice.toFixed(2)}).`);
+    });
+
+    // API & STORAGE MODAL
+    const apiModal = document.getElementById("apiModal");
+    document.getElementById("btnOpenApiModal").addEventListener("click", () => {
+      document.getElementById("inpFinnhubKey").value = this.state.finnhubKey || "";
+      document.getElementById("inpAlphaVantageKey").value = this.state.alphaVantageKey || "";
+      apiModal.classList.add("open");
+    });
+    document.getElementById("btnCloseApi").addEventListener("click", () => apiModal.classList.remove("open"));
+
+    document.getElementById("btnSaveApi").addEventListener("click", () => {
+      this.state.finnhubKey = document.getElementById("inpFinnhubKey").value.trim();
+      this.state.alphaVantageKey = document.getElementById("inpAlphaVantageKey").value.trim();
+      StorageEngine.saveState(this.state);
+      apiModal.classList.remove("open");
+      this.toast("API keys saved to localStorage.");
+    });
+
+    document.getElementById("btnResetDefault").addEventListener("click", () => {
+      StorageEngine.reset();
+      this.state.stocks = JSON.parse(JSON.stringify(DEFAULT_WATCHLIST));
+      this.state.selectedTicker = "ORCL";
+      this.state.activeFilter = "ALL";
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.filter === "ALL"));
+      StorageEngine.saveState(this.state);
+      apiModal.classList.remove("open");
+      this.updateFeedBadge("SIMULATED");
+      this.renderAll();
+      this.toast("Reset watchlist to all 34 default companies.");
+    });
+
+    document.getElementById("btnExportJson").addEventListener("click", () => {
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(this.state.stocks, null, 2));
+      const dl = document.createElement("a");
+      dl.setAttribute("href", dataStr);
+      dl.setAttribute("download", "revv_alpha_tracker_watchlist.json");
+      document.body.appendChild(dl);
+      dl.click();
+      dl.remove();
+      this.toast("Exported watchlist JSON.");
+    });
+
+    window.addEventListener("resize", () => this.renderAll());
+  }
+};
+
+window.addEventListener("DOMContentLoaded", () => {
+  UIController.init();
+});
+</script>
+</body>
+</html>
