@@ -1,0 +1,2021 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ADAM — Technical Specification Draft v0.1</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    /* =========================================
+       1. DESIGN TOKENS & RESET
+    ========================================= */
+    :root {
+      --bg-obsidian: #070a0f;
+      --bg-surface: #0d131d;
+      --bg-elevated: #131c2b;
+      --bg-light: #f4f7fb;
+      --bg-white: #ffffff;
+      --ink-light: #f1f5f9;
+      --ink-muted: #94a3b8;
+      --ink-dark: #0f172a;
+      --ink-dark-muted: #475569;
+      --accent-cyan: #22d3ee;
+      --accent-emerald: #10b981;
+      --accent-indigo: #6366f1;
+      --accent-amber: #f59e0b;
+      --accent-blue: #2563eb;
+      --border-dark: rgba(255, 255, 255, 0.09);
+      --border-light: rgba(15, 23, 42, 0.1);
+      --radius-sm: 8px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+      --sidebar-w: 280px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      font-family: var(--font-sans);
+      background: var(--bg-obsidian);
+      color: var(--ink-light);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      overflow-x: hidden;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    code, pre {
+      font-family: var(--font-mono);
+    }
+
+    /* =========================================
+       2. LAYOUT: STICKY SIDEBAR + MAIN
+    ========================================= */
+    .layout {
+      display: grid;
+      grid-template-columns: var(--sidebar-w) 1fr;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      background: #090d14;
+      border-right: 1px solid var(--border-dark);
+      padding: 24px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 1.1rem;
+      letter-spacing: 0.08em;
+    }
+
+    .brand-mark {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--accent-cyan), var(--accent-indigo));
+      display: grid;
+      place-items: center;
+      color: #070a0f;
+      font-weight: 800;
+      font-size: 0.95rem;
+    }
+
+    .brand-sub {
+      font-size: 0.72rem;
+      color: var(--ink-muted);
+      font-family: var(--font-mono);
+      margin-top: -12px;
+      padding-left: 40px;
+    }
+
+    .toc-search {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-dark);
+      background: var(--bg-surface);
+      color: var(--ink-light);
+      font-size: 0.85rem;
+      outline: none;
+    }
+
+    .toc-search:focus {
+      border-color: var(--accent-cyan);
+    }
+
+    .toc-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .toc-list a {
+      display: block;
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 0.83rem;
+      color: var(--ink-muted);
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .toc-list a:hover,
+    .toc-list a.active {
+      background: rgba(34, 211, 238, 0.1);
+      color: var(--accent-cyan);
+    }
+
+    /* Expandable Sidebar Groups */
+    .toc-group {
+      border-radius: var(--radius-sm);
+    }
+
+    .toc-group summary {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--ink-light);
+      cursor: pointer;
+      user-select: none;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .toc-group summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .toc-group summary:hover {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--accent-cyan);
+    }
+
+    .toc-group summary::after {
+      content: '▸';
+      font-size: 0.72rem;
+      color: var(--ink-muted);
+      transition: transform 0.15s ease;
+    }
+
+    .toc-group[open] summary::after {
+      transform: rotate(90deg);
+      color: var(--accent-cyan);
+    }
+
+    .toc-sublist {
+      list-style: none;
+      margin: 4px 0 8px 10px;
+      padding-left: 10px;
+      border-left: 1px solid var(--border-dark);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .toc-sublist a {
+      font-size: 0.8rem;
+      padding: 5px 8px;
+    }
+
+    .toc-nested {
+      list-style: none;
+      margin: 2px 0 6px 10px;
+      padding-left: 8px;
+      border-left: 1px dashed var(--border-dark);
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .toc-nested a {
+      font-size: 0.74rem;
+      padding: 3px 6px;
+      color: var(--ink-muted);
+      opacity: 0.85;
+    }
+
+    .toc-nested a:hover {
+      opacity: 1;
+    }
+
+    .mobile-bar {
+      display: none;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(9, 13, 20, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-dark);
+      padding: 14px 18px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .mobile-btn {
+      background: var(--bg-elevated);
+      color: var(--ink-light);
+      border: 1px solid var(--border-dark);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    /* =========================================
+       3. HERO HEADER
+    ========================================= */
+    .main {
+      min-width: 0;
+    }
+
+    .hero {
+      padding: 76px 56px 64px;
+      background:
+        radial-gradient(circle at 15% 20%, rgba(34, 211, 238, 0.14), transparent 40%),
+        radial-gradient(circle at 85% 15%, rgba(99, 102, 241, 0.18), transparent 45%),
+        var(--bg-obsidian);
+      border-bottom: 1px solid var(--border-dark);
+    }
+
+    .hero-inner {
+      max-width: 920px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(34, 211, 238, 0.12);
+      border: 1px solid rgba(34, 211, 238, 0.3);
+      color: var(--accent-cyan);
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 600;
+      margin-bottom: 20px;
+    }
+
+    .hero h1 {
+      font-size: clamp(2.2rem, 4.5vw, 3.6rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.08;
+      margin-bottom: 14px;
+    }
+
+    .hero-subtitle {
+      font-size: 1.2rem;
+      color: var(--ink-muted);
+      margin-bottom: 28px;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .meta-card {
+      background: rgba(19, 28, 43, 0.75);
+      border: 1px solid var(--border-dark);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+    }
+
+    .meta-label {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent-cyan);
+      margin-bottom: 4px;
+    }
+
+    .meta-value {
+      font-size: 0.9rem;
+      color: var(--ink-light);
+      font-weight: 500;
+    }
+
+    /* =========================================
+       4. SPECIFICATION SECTIONS
+    ========================================= */
+    .spec-section {
+      padding: 58px 56px;
+      border-bottom: 1px solid var(--border-dark);
+    }
+
+    .spec-section.theme-light {
+      background: var(--bg-light);
+      color: var(--ink-dark);
+      border-bottom-color: var(--border-light);
+    }
+
+    .spec-section.theme-surface {
+      background: var(--bg-surface);
+      color: var(--ink-light);
+    }
+
+    .spec-section.theme-emerald {
+      background: linear-gradient(160deg, #061f1b 0%, #091722 100%);
+      color: var(--ink-light);
+    }
+
+    .spec-section.theme-indigo {
+      background: #0d1024;
+      color: var(--ink-light);
+    }
+
+    .spec-section.theme-white {
+      background: var(--bg-white);
+      color: var(--ink-dark);
+      border-bottom-color: var(--border-light);
+    }
+
+    .spec-inner {
+      max-width: 920px;
+    }
+
+    .sec-num {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent-cyan);
+      display: block;
+      margin-bottom: 8px;
+    }
+
+    .theme-light .sec-num,
+    .theme-white .sec-num {
+      color: var(--accent-blue);
+    }
+
+    .theme-emerald .sec-num {
+      color: var(--accent-emerald);
+    }
+
+    .theme-indigo .sec-num {
+      color: #818cf8;
+    }
+
+    .spec-section h2 {
+      font-size: clamp(1.6rem, 2.8vw, 2.2rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 18px;
+    }
+
+    .spec-section h3 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin: 28px 0 12px;
+    }
+
+    .spec-section p {
+      margin-bottom: 14px;
+      color: inherit;
+      opacity: 0.92;
+    }
+
+    .spec-section ul,
+    .spec-section ol {
+      margin: 12px 0 18px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .spec-section li {
+      font-size: 0.96rem;
+    }
+
+    .inline-code {
+      font-family: var(--font-mono);
+      font-size: 0.88em;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: rgba(34, 211, 238, 0.14);
+      color: var(--accent-cyan);
+    }
+
+    .theme-light .inline-code,
+    .theme-white .inline-code {
+      background: #e0f2fe;
+      color: #0369a1;
+    }
+
+    .callout {
+      margin: 20px 0;
+      padding: 16px 20px;
+      border-radius: var(--radius-sm);
+      border-left: 4px solid var(--accent-cyan);
+      background: rgba(34, 211, 238, 0.08);
+      font-weight: 600;
+    }
+
+    .theme-light .callout,
+    .theme-white .callout {
+      background: #eff6ff;
+      border-left-color: var(--accent-blue);
+      color: #1e3a8a;
+    }
+
+    .theme-emerald .callout {
+      background: rgba(16, 185, 129, 0.1);
+      border-left-color: var(--accent-emerald);
+    }
+
+    .theme-indigo .callout {
+      background: rgba(99, 102, 241, 0.12);
+      border-left-color: #818cf8;
+    }
+
+    /* Code Blocks */
+    .code-wrap {
+      margin: 18px 0 22px;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: #06090f;
+    }
+
+    .code-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 14px;
+      background: #0f1623;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--ink-muted);
+    }
+
+    .copy-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #e2e8f0;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      font-family: var(--font-mono);
+      cursor: pointer;
+    }
+
+    .copy-btn:hover {
+      background: rgba(34, 211, 238, 0.2);
+      border-color: var(--accent-cyan);
+    }
+
+    .code-wrap pre {
+      padding: 18px;
+      overflow-x: auto;
+      font-size: 0.84rem;
+      line-height: 1.55;
+      color: #dbeafe;
+    }
+
+    /* Tables */
+    .table-wrap {
+      margin: 18px 0 22px;
+      overflow-x: auto;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-dark);
+    }
+
+    .theme-light .table-wrap,
+    .theme-white .table-wrap {
+      border-color: var(--border-light);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.93rem;
+      text-align: left;
+    }
+
+    th, td {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border-dark);
+    }
+
+    .theme-light th, .theme-light td,
+    .theme-white th, .theme-white td {
+      border-bottom-color: var(--border-light);
+    }
+
+    th {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .theme-light th,
+    .theme-white th {
+      background: #e2e8f0;
+      color: #0f172a;
+    }
+
+    /* Phase Cards */
+    .phase-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 18px;
+      margin-top: 20px;
+    }
+
+    .phase-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-dark);
+      border-top: 3px solid var(--accent-cyan);
+      border-radius: var(--radius-md);
+      padding: 20px;
+    }
+
+    .phase-card h4 {
+      font-size: 1rem;
+      margin-bottom: 10px;
+      color: var(--accent-cyan);
+    }
+
+    .phase-card ul {
+      margin: 0 0 0 18px;
+      font-size: 0.9rem;
+      color: var(--ink-muted);
+    }
+
+    footer {
+      background: #05070b;
+      padding: 36px 56px;
+      color: var(--ink-muted);
+      font-size: 0.85rem;
+      border-top: 1px solid var(--border-dark);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid var(--accent-cyan);
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 100;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (max-width: 960px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .mobile-bar {
+        display: flex;
+      }
+
+      .sidebar {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 60;
+        width: 100%;
+        height: 100vh;
+      }
+
+      .sidebar.open {
+        display: flex;
+      }
+
+      .hero,
+      .spec-section,
+      footer {
+        padding: 40px 22px;
+      }
+
+      .meta-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="mobile-bar">
+    <div class="brand">
+      <span class="brand-mark">A</span>
+      <span>ADAM Spec v0.1</span>
+    </div>
+    <button class="mobile-btn" id="openMenu">Sections</button>
+  </div>
+
+  <div class="layout">
+    <!-- Sticky Sidebar TOC -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <span class="brand-mark">A</span>
+        <span>ADAM</span>
+      </div>
+      <div class="brand-sub">Technical Spec — Draft v0.1</div>
+      <input type="search" class="toc-search" id="tocSearch" placeholder="Filter sections..." aria-label="Filter sections" />
+      <div id="tocList">
+        <details class="toc-group" open>
+          <summary>Technical Spec — Draft v0.1</summary>
+          <ul class="toc-sublist">
+            <li><a href="#sec-1">1. System Definition</a></li>
+            <li><a href="#sec-2">2. High-Level Architecture</a></li>
+            <li>
+              <a href="#sec-3">3. Language Specification</a>
+              <ul class="toc-nested">
+                <li><a href="#sec-3-1">3.1 Source Format</a></li>
+                <li><a href="#sec-3-2">3.2 Illustrative Syntax</a></li>
+                <li><a href="#sec-3-3">3.3 Expression &amp; Control Model</a></li>
+              </ul>
+            </li>
+            <li>
+              <a href="#sec-4">4. Compiler Architecture</a>
+              <ul class="toc-nested">
+                <li><a href="#sec-4-1">4.1 Intermediate Representation</a></li>
+                <li><a href="#sec-4-2">4.2 Compilation Targets</a></li>
+              </ul>
+            </li>
+            <li><a href="#sec-5">5. FFI &amp; Interoperability</a></li>
+            <li>
+              <a href="#sec-6">6. Shared Lock-Free Interfaces</a>
+              <ul class="toc-nested">
+                <li><a href="#sec-6-1">6.1 Lock-Free Communication</a></li>
+                <li><a href="#sec-6-2">6.2 Shared Hardware Interfaces</a></li>
+                <li><a href="#sec-6-3">6.3 Memory Model</a></li>
+              </ul>
+            </li>
+            <li>
+              <a href="#sec-7">7. Ambient Processor</a>
+              <ul class="toc-nested">
+                <li><a href="#sec-7-1">7.1 Resource Domains</a></li>
+                <li><a href="#sec-7-2">7.2 Cascading Compute Policy</a></li>
+                <li><a href="#sec-7-3">7.3 Task-Level Allocation</a></li>
+                <li><a href="#sec-7-4">7.4 Allocation Engine</a></li>
+              </ul>
+            </li>
+            <li>
+              <a href="#sec-8">8. Runtime &amp; Execution Model</a>
+              <ul class="toc-nested">
+                <li><a href="#sec-8-1">8.1 Threading</a></li>
+                <li><a href="#sec-8-2">8.2 Headless Execution</a></li>
+              </ul>
+            </li>
+            <li><a href="#sec-9">9. Security Architecture</a></li>
+            <li>
+              <a href="#sec-10">10. Problem Set Registry</a>
+              <ul class="toc-nested">
+                <li><a href="#sec-10-1">10.1 Registry Objects</a></li>
+                <li><a href="#sec-10-2">10.2 Problem Set Lifecycle</a></li>
+                <li><a href="#sec-10-3">10.3 Technical Requirements</a></li>
+              </ul>
+            </li>
+            <li><a href="#sec-11">11. Development Toolchain</a></li>
+            <li><a href="#sec-12">12. Performance Requirements</a></li>
+            <li><a href="#sec-13">13. Architectural Principles</a></li>
+            <li><a href="#sec-14">14. Implementation Milestones</a></li>
+            <li><a href="#sec-15">15. Open Engineering Decisions</a></li>
+            <li><a href="#sec-16">16. Technical Identity</a></li>
+          </ul>
+        </details>
+
+        <details class="toc-group" open>
+          <summary style="color:#22d3ee;">API Docs — v0.1.0</summary>
+          <ul class="toc-sublist">
+            <li><a href="#api-1">1. System Definition</a></li>
+            <li><a href="#api-2">2. Language Specification API</a></li>
+            <li><a href="#api-3">3. Compiler Architecture API</a></li>
+            <li><a href="#api-4">4. Foreign Function Interface</a></li>
+            <li><a href="#api-5">5. Shared Lock-Free Interfaces</a></li>
+            <li><a href="#api-6">6. Ambient Processor</a></li>
+            <li><a href="#api-7">7. Runtime &amp; Execution Model</a></li>
+            <li><a href="#api-8">8. Security Architecture</a></li>
+            <li><a href="#api-9">9. Problem Set Registry API</a></li>
+            <li><a href="#api-10">10–11. Toolchain &amp; Performance</a></li>
+            <li><a href="#api-12">12. Hardware &amp; Accelerators</a></li>
+            <li><a href="#api-13">13–14. Modules &amp; Observability</a></li>
+            <li><a href="#api-15">15. Definition of Completion</a></li>
+          </ul>
+        </details>
+      </div>
+    </aside>
+
+    <!-- Main Document -->
+    <main class="main">
+      <!-- Hero -->
+      <header class="hero">
+        <div class="hero-inner">
+          <div class="badge">Technical Specification — Draft v0.1</div>
+          <h1>ADAM</h1>
+          <p class="hero-subtitle">Language, compiler toolchain, runtime infrastructure, hardware abstraction, compute orchestration, and distributed problem-solving platform.</p>
+          <div class="meta-grid">
+            <div class="meta-card">
+              <div class="meta-label">Project</div>
+              <div class="meta-value">ADAM Development Ecosystem</div>
+            </div>
+            <div class="meta-card">
+              <div class="meta-label">Source Extension</div>
+              <div class="meta-value"><code>.adam</code></div>
+            </div>
+            <div class="meta-card">
+              <div class="meta-label">Core Principle</div>
+              <div class="meta-value">Computers need a budget.</div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Section 1 -->
+      <section class="spec-section theme-light" id="sec-1">
+        <div class="spec-inner">
+          <span class="sec-num">Section 01</span>
+          <h2>1. System Definition</h2>
+          <p>ADAM is a cross-platform programming language and development ecosystem designed to unify software execution, hardware access, resource allocation, and problem-oriented development.</p>
+          <p>ADAM is not intended to replace established systems languages such as Zig, C, C++, or Rust. It is designed to integrate with them through interoperable compilation targets, foreign-function interfaces, shared libraries, and standardized ABI boundaries.</p>
+          <p>The architecture prioritizes:</p>
+          <ul>
+            <li>Maximum developer control.</li>
+            <li>Maximum expression with minimum input.</li>
+            <li>Deterministic and predictable execution.</li>
+            <li>Low-overhead runtime infrastructure.</li>
+            <li>Shared lock-free interfaces.</li>
+            <li>Explicit resource budgeting.</li>
+            <li>Hardware-level accessibility.</li>
+            <li>Cross-platform compilation and deployment.</li>
+            <li>Secure execution boundaries.</li>
+            <li>Integration with existing codebases.</li>
+            <li>A global Problem Set Registry connecting technical capabilities to real-world problems.</li>
+          </ul>
+          <div class="callout">Core principle: Computers need a budget.</div>
+        </div>
+      </section>
+
+      <!-- Section 2 -->
+      <section class="spec-section theme-surface" id="sec-2">
+        <div class="spec-inner">
+          <span class="sec-num">Section 02</span>
+          <h2>2. High-Level Architecture</h2>
+          <p>ADAM consists of six primary subsystems.</p>
+          <div class="code-wrap">
+            <div class="code-head">
+              <span>text — Ecosystem Architecture</span>
+              <button class="copy-btn" data-copy>Copy</button>
+            </div>
+            <pre><code>                  ADAM ECOSYSTEM
+                         |
+       +-----------------+------------------+
+       |                 |                  |
+       v                 v                  v
+  ADAM LANGUAGE     ADAM COMPILER      PROBLEM SET
+  .adam SOURCE      TOOLCHAIN          REGISTRY
+       |                 |                  |
+       v                 v                  v
+  PARSER / AST      INTERMEDIATE       PROBLEM
+  TYPE SYSTEM       REPRESENTATION     DISCOVERY
+       |                 |                  |
+       +--------+--------+                  |
+                |                           |
+                v                           |
+         CODE GENERATION                    |
+                |                           |
+       +--------+---------+                 |
+       |        |         |                 |
+       v        v         v                 |
+     NATIVE    SHARED    CROSS-PLATFORM     |
+     CODE      LIBRARIES TARGETS           |
+       |        |         |                 |
+       +--------+---------+                 |
+                |                           |
+                v                           |
+         ADAM RUNTIME                       |
+                |                           |
+       +--------+---------+                 |
+       |        |         |                 |
+       v        v         v                 |
+    THREADS   HARDWARE  AMBIENT PROCESSOR   |
+    / IPC     INTERFACES COMPUTE BUDGETS    |
+       |        |         |                 |
+       +--------+---------+                 |
+                |                           |
+                v                           |
+         APPLICATION EXECUTION              |
+                |                           |
+                +---------------------------+</code></pre>
+          </div>
+          <p>The language, compiler, runtime, and registry are separate architectural components. A program should not require the registry or a network connection to compile and execute locally.</p>
+        </div>
+      </section>
+
+      <!-- Section 3 -->
+      <section class="spec-section theme-white" id="sec-3">
+        <div class="spec-inner">
+          <span class="sec-num">Section 03</span>
+          <h2>3. Language Specification</h2>
+          <h3 id="sec-3-1">3.1 Source Format</h3>
+          <p>ADAM source files use:</p>
+          <div class="code-wrap">
+            <div class="code-head"><span>text</span><button class="copy-btn" data-copy>Copy</button></div>
+            <pre><code>filename.adam</code></pre>
+          </div>
+          <p>The language should support:</p>
+          <ul>
+            <li>Strong static typing.</li>
+            <li>Explicit memory ownership and lifetime semantics.</li>
+            <li>Compile-time evaluation.</li>
+            <li>Generic programming.</li>
+            <li>Native function calls.</li>
+            <li>Hardware interface declarations.</li>
+            <li>Thread and execution policy declarations.</li>
+            <li>Resource budget annotations.</li>
+            <li>Foreign-language interoperability.</li>
+            <li>Minimal runtime dependencies.</li>
+          </ul>
+          <p>The language should allow low-level systems programming without forcing developers to write excessive boilerplate.</p>
+
+          <h3 id="sec-3-2">3.2 Illustrative Syntax</h3>
+          <div class="code-wrap">
+            <div class="code-head"><span>adam</span><button class="copy-btn" data-copy>Copy</button></div>
+            <pre><code>module application;
+
+import system.cpu;
+import system.memory;
+import system.compute;
+
+fn main() -> i32 {
+    let budget = ComputeBudget {
+        cpu: 30,
+        priority: 3,
+    };
+
+    execute(task, budget);
+
+    return 0;
+}</code></pre>
+          </div>
+          <p>This is illustrative syntax, not a finalized grammar.</p>
+
+          <h3 id="sec-3-3">3.3 Expression and Control Model</h3>
+          <p>ADAM should support conventional control structures while allowing higher-level declarations to express complex execution policies.</p>
+          <p>Example:</p>
+          <div class="code-wrap">
+            <div class="code-head"><span>adam</span><button class="copy-btn" data-copy>Copy</button></div>
+            <pre><code>fn process_sensor_data(
+    input: SensorBuffer,
+    output: SharedBuffer
+) -> Result&lt;void&gt; {
+
+    for sample in input {
+        output.push(sample);
+    }
+
+    return Ok;
+}</code></pre>
+          </div>
+          <p>The compiler should optimize expressions, memory access, and execution paths without requiring developers to manually implement every optimization.</p>
+        </div>
+      </section>
+
+      <!-- Section 4 -->
+      <section class="spec-section theme-emerald" id="sec-4">
+        <div class="spec-inner">
+          <span class="sec-num">Section 04</span>
+          <h2>4. Compiler Architecture</h2>
+          <p>The ADAM compiler should be modular, with clearly defined compilation stages.</p>
+          <div class="code-wrap">
+            <div class="code-head"><span>text — Compilation Pipeline</span><button class="copy-btn" data-copy>Copy</button></div>
+            <pre><code>.adam SOURCE
+     |
+     v
+LEXICAL ANALYSIS
+     |
+     v
+PARSING
+     |
+     v
+ABSTRACT SYNTAX TREE
+     |
+     v
+SEMANTIC ANALYSIS
+     |
+     +---- TYPE CHECKING
+     |
+     +---- OWNERSHIP / LIFETIME CHECKING
+     |
+     +---- RESOURCE POLICY VALIDATION
+     |
+     +---- INTERFACE VALIDATION
+     |
+     v
+INTERMEDIATE REPRESENTATION
+     |
+     v
+OPTIMIZATION PIPELINE
+     |
+     +---- CONSTANT FOLDING
+     +---- DEAD CODE ELIMINATION
+     +---- INLINE EXPANSION
+     +---- LOOP OPTIMIZATION
+     +---- SIMD VECTORIZATION
+     +---- ESCAPE ANALYSIS
+     |
+     v
+TARGET CODE GENERATION
+     |
+     +---- NATIVE MACHINE CODE
+     +---- SHARED LIBRARY
+     +---- OBJECT FILE
+     +---- SUPPORTED CROSS-COMPILE TARGETS</code></pre>
+          </div>
+
+          <h3 id="sec-4-1">4.1 Intermediate Representation</h3>
+          <p>ADAM should use a target-independent intermediate representation (IR). The IR should preserve:</p>
+          <ul>
+            <li>Type information.</li>
+            <li>Memory access semantics.</li>
+            <li>Control-flow information.</li>
+            <li>Function boundaries.</li>
+            <li>Threading constraints.</li>
+            <li>Resource allocation policies.</li>
+            <li>Hardware interface declarations.</li>
+            <li>Foreign-function interface metadata.</li>
+          </ul>
+          <p>The IR should support optimization before target-specific machine code generation. Potential backend integration includes LLVM, a native ADAM backend, or other established compiler infrastructure. The final choice requires benchmarking and implementation research.</p>
+
+          <h3 id="sec-4-2">4.2 Compilation Targets</h3>
+          <p>Initial target categories:</p>
+          <ul>
+            <li>x86-64.</li>
+            <li>ARM64.</li>
+            <li>Linux.</li>
+            <li>Windows.</li>
+            <li>macOS.</li>
+          </ul>
+          <p>Additional embedded and specialized targets can be introduced as backend support matures. Cross-platform compatibility must be defined at the ABI, operating-system, runtime, and hardware-interface levels. Identical source code does not automatically guarantee identical behavior across all hardware.</p>
+        </div>
+      </section>
+
+      <!-- Section 5 -->
+      <section class="spec-section theme-light" id="sec-5">
+        <div class="spec-inner">
+          <span class="sec-num">Section 05</span>
+          <h2>5. Foreign Function Interface and Language Interoperability</h2>
+          <p>ADAM must coexist with existing systems software. The interoperability layer should provide:</p>
+          <ul>
+            <li>C ABI compatibility.</li>
+            <li>C-compatible data layouts.</li>
+            <li>Function symbol import/export.</li>
+            <li>Shared library loading.</li>
+            <li>Static library linking.</li>
+            <li>Header and binding generation.</li>
+            <li>Explicit ownership transfer.</li>
+            <li>Error and exception boundary definitions.</li>
+            <li>Calling convention declarations.</li>
+          </ul>
+          <p>Illustrative interface:</p>
+          <div class="code-wrap">
+            <div class="code-head"><span>adam</span><button class="copy-btn" data-copy>Copy</button></div>
+            <pre><code>extern "c" {
+    fn malloc(size: usize) -> *mut u8;
+    fn free(ptr: *mut u8);
+}</code></pre>
+          </div>
+          <p>The objective is to allow existing C and C-compatible libraries to operate within ADAM applications without requiring a complete rewrite. Zig, C, C++, and Rust integration should be supported through their available ABI and interoperability mechanisms. C++ and Rust integration may require generated bindings, adapter layers, or carefully defined C ABI boundaries.</p>
+          <div class="callout">Design requirement: Existing software assets should remain usable wherever technically possible.</div>
+        </div>
+      </section>
+
+      <!-- Section 6 -->
+      <section class="spec-section theme-surface" id="sec-6">
+        <div class="spec-inner">
+          <span class="sec-num">Section 06</span>
+          <h2>6. Shared Lock-Free Interface Architecture</h2>
+          <p>Shared interfaces are a foundational ADAM design principle. The objective is to allow multiple execution domains to communicate through predictable, low-overhead interfaces without unnecessary blocking.</p>
+
+          <h3 id="sec-6-1">6.1 Lock-Free Communication</h3>
+          <p>ADAM should support:</p>
+          <ul>
+            <li>Atomic operations.</li>
+            <li>Compare-and-swap.</li>
+            <li>Acquire/release memory ordering.</li>
+            <li>Lock-free queues.</li>
+            <li>Single-producer/single-consumer ring buffers.</li>
+            <li>Multi-producer/multi-consumer structures where required.</li>
+            <li>Double-buffered shared state.</li>
+            <li>Cache-line-aware data structures.</li>
+            <li>Explicit memory visibility rules.</li>
+          </ul>
+          <p>Illustrative interface:</p>
+          <div class="code-wrap">
+            <div class="code-head"><span>adam</span><button class="copy-btn" data-copy>Copy</button></div>
+            <pre><code>shared interface SensorChannel {
+    atomic push(data: SensorPacket);
+    atomic pop() -> Option&lt;SensorPacket&gt;;
+}</code></pre>
+          </div>
+          <p>This is conceptual syntax. Lock-free guarantees must be specified per data structure and target architecture. Not every atomic operation is lock-free on every processor.</p>
+
+          <h3 id="sec-6-2">6.2 Shared Hardware Interfaces</h3>
+          <p>ADAM should provide standardized interface abstractions for:</p>
+          <ul>
+            <li>SPI.</li>
+            <li>I2C.</li>
+            <li>GPIO.</li>
+            <li>DMA.</li>
+            <li>CPU performance counters.</li>
+            <li>GPU command interfaces.</li>
+            <li>NPU/neural processing interfaces.</li>
+            <li>Sensor input.</li>
+            <li>Shared memory.</li>
+          </ul>
+          <p>Hardware-specific drivers remain responsible for device-level implementation. The ADAM interface layer provides a consistent programming model without hiding the underlying hardware capabilities.</p>
+
+          <h3 id="sec-6-3">6.3 Memory Model</h3>
+          <p>The memory model must define: atomicity, visibility, ordering, data-race rules, shared ownership, lifetime guarantees, alignment, memory allocation, and memory reclamation. A lock-free interface is only safe when its memory reclamation and ownership rules are also defined.</p>
+        </div>
+      </section>
+
+      <!-- Section 7 -->
+      <section class="spec-section theme-indigo" id="sec-7">
+        <div class="spec-inner">
+          <span class="sec-num">Section 07</span>
+          <h2>7. Ambient Processor — Compute Budgeting System</h2>
+          <p>The Ambient Processor is an ADAM subsystem responsible for coordinating application resource consumption.</p>
+          <div class="callout">Core principle: Computers need a budget.</div>
+          <p>Rather than allowing every process to request unrestricted compute resources, ADAM should provide a policy-based allocation system.</p>
+
+          <h3 id="sec-7-1">7.1 Resource Domains</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Resource</th><th>Budget dimension</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>CPU</td><td>Execution time, quota, affinity, priority</td></tr>
+                <tr><td>GPU</td><td>Workload allocation, queue priority</td></tr>
+                <tr><td>NPU</td><td>Accelerator workload allocation</td></tr>
+                <tr><td>Memory</td><td>Allocation limits and working-set targets</td></tr>
+                <tr><td>Storage</td><td>I/O throughput and operation limits</td></tr>
+                <tr><td>Network</td><td>Bandwidth and request limits</td></tr>
+                <tr><td>Energy</td><td>Power and energy consumption targets</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>Not every resource can be controlled uniformly. Actual enforcement depends on operating-system facilities, hardware capabilities, and driver support.</p>
+
+          <h3 id="sec-7-2">7.2 Cascading Compute Policy</h3>
+          <p>ADAM introduces a hierarchical resource policy model. Conceptually similar to CSS cascading, policies inherit from broader scopes and can be overridden by more specific scopes.</p>
+          <div class="code-wrap">
+            <div class="code-head"><span>text — Policy Cascade</span><button class="copy-btn" data-copy>Copy</button></div>
+            <pre><code>COMPANY POLICY
+      |
+      v
+DEPARTMENT POLICY
+      |
+      v
+APPLICATION POLICY
+      |
+      v
+SERVICE POLICY
+      |
+      v
+TASK POLICY
+      |
+      v
+RESOURCE ALLOCATION</code></pre>
+          </div>
+          <p>Illustrative configuration:</p>
+          <div class="code-wrap">
+            <div class="code-head"><span>adam</span><button class="copy-btn" data-copy>Copy</button></div>
+            <pre><code>compute company {
+    cpu_budget = 60%;
+    gpu_budget = 40%;
+    priority = normal;
+}
+
+compute office_hours {
+    inherit company;
+    cpu_budget = 80%;
+}
+
+compute after_hours {
+    inherit company;
+    cpu_budget = 15%;
+}
+
+compute idle {
+    inherit after_hours;
+    cpu_budget = 5%;
+}</code></pre>
+          </div>
+          <p>The percentage values represent policy targets or limits, not a guaranteed direct instruction to the physical CPU.</p>
+
+          <h3 id="sec-7-3">7.3 Task-Level Allocation</h3>
+          <p>Illustrative API:</p>
+          <div class="code-wrap">
+            <div class="code-head"><span>adam</span><button class="copy-btn" data-copy>Copy</button></div>
+            <pre><code>executeTaskWhatever(priority: 3, compute: 30);</code></pre>
+          </div>
+          <p>A more explicit conceptual representation:</p>
+          <div class="code-wrap">
+            <div class="code-head"><span>adam</span><button class="copy-btn" data-copy>Copy</button></div>
+            <pre><code>execute task {
+    priority = 3;
+    cpu_budget = 30%;
+    gpu_budget = 0%;
+    energy_policy = efficient;
+}</code></pre>
+          </div>
+          <p>The runtime translates these policies into available operating-system and hardware controls.</p>
+
+          <h3 id="sec-7-4">7.4 Allocation Engine</h3>
+          <p>The Ambient Processor should evaluate:</p>
+          <ol>
+            <li>Current resource availability.</li>
+            <li>Application priority.</li>
+            <li>Company-level policies.</li>
+            <li>Task-level requirements.</li>
+            <li>Active versus idle state.</li>
+            <li>Operating schedule.</li>
+            <li>Thermal and power constraints.</li>
+            <li>Hardware capability.</li>
+            <li>Workload deadlines.</li>
+          </ol>
+          <p>The scheduler should distinguish between a hard resource limit, a preferred allocation, and a scheduling priority. This distinction prevents a task from being promised compute capacity that the hardware cannot provide.</p>
+        </div>
+      </section>
+
+      <!-- Section 8 -->
+      <section class="spec-section theme-white" id="sec-8">
+        <div class="spec-inner">
+          <span class="sec-num">Section 08</span>
+          <h2>8. Runtime and Execution Model</h2>
+          <p>ADAM applications should support native execution with minimal mandatory runtime overhead. The runtime should be modular.</p>
+          <p>Potential components:</p>
+          <ul>
+            <li>Memory allocator.</li>
+            <li>Thread management.</li>
+            <li>Synchronization primitives.</li>
+            <li>Atomic operations.</li>
+            <li>Task scheduler.</li>
+            <li>Resource-budget enforcement.</li>
+            <li>Hardware abstraction interfaces.</li>
+            <li>Dynamic library loader.</li>
+            <li>Error handling.</li>
+            <li>Diagnostics and telemetry.</li>
+          </ul>
+          <p>A minimal application should not be forced to initialize every runtime subsystem.</p>
+
+          <h3 id="sec-8-1">8.1 Threading</h3>
+          <p>The threading model should support: native operating-system threads, thread priorities, CPU affinity where supported, work queues, task scheduling, lock-free communication, thread-local storage, and cooperative task execution where appropriate. ADAM should not require a heavyweight managed runtime for native applications.</p>
+
+          <h3 id="sec-8-2">8.2 Headless Execution</h3>
+          <p>ADAM applications must be capable of running without: a graphical interface, a browser, a display server, or an interactive user session. This supports servers, embedded systems, background services, automation, and compute workloads.</p>
+        </div>
+      </section>
+
+      <!-- Section 9 -->
+      <section class="spec-section theme-surface" id="sec-9">
+        <div class="spec-inner">
+          <span class="sec-num">Section 09</span>
+          <h2>9. Security Architecture</h2>
+          <p>Security should be enforced at compilation, linking, runtime, and deployment boundaries. Required design areas:</p>
+          <ul>
+            <li>Type safety.</li>
+            <li>Memory safety mechanisms.</li>
+            <li>Bounds checking.</li>
+            <li>Explicit unsafe operations.</li>
+            <li>FFI boundary validation.</li>
+            <li>Dependency integrity.</li>
+            <li>Signed build artifacts.</li>
+            <li>Capability-based resource access.</li>
+            <li>Process isolation.</li>
+            <li>Permission-controlled hardware access.</li>
+            <li>Secure configuration and secrets handling.</li>
+          </ul>
+          <p>The language must distinguish between compile-time guarantees and runtime enforcement. Unsafe native interoperability must not silently inherit the same safety guarantees as verified ADAM code.</p>
+        </div>
+      </section>
+
+      <!-- Section 10 -->
+      <section class="spec-section theme-light" id="sec-10">
+        <div class="spec-inner">
+          <span class="sec-num">Section 10</span>
+          <h2>10. Problem Set Registry</h2>
+          <p>The Problem Set Registry is the business-facing component of the ADAM ecosystem. It connects organizations with developers, engineers, teams, and technical resources. It is not required for local compilation or execution.</p>
+
+          <h3 id="sec-10-1">10.1 Registry Objects</h3>
+          <div class="code-wrap">
+            <div class="code-head"><span>text — Core Data Entities</span><button class="copy-btn" data-copy>Copy</button></div>
+            <pre><code>Organization
+Developer
+Team
+ProblemSet
+TechnicalRequirement
+ResourceRequirement
+Bounty
+Submission
+Solution
+Verification
+Payment</code></pre>
+          </div>
+
+          <h3 id="sec-10-2">10.2 Problem Set Lifecycle</h3>
+          <div class="code-wrap">
+            <div class="code-head"><span>text — Lifecycle</span><button class="copy-btn" data-copy>Copy</button></div>
+            <pre><code>PROBLEM CREATED
+      |
+      v
+REQUIREMENTS DEFINED
+      |
+      v
+PROBLEM PUBLISHED
+      |
+      v
+TEAM DISCOVERY
+      |
+      v
+TEAM ATTACHMENT
+      |
+      v
+COLLABORATIVE DEVELOPMENT
+      |
+      v
+SOLUTION SUBMITTED
+      |
+      v
+VALIDATION / REVIEW
+      |
+      v
+SOLUTION ACCEPTED
+      |
+      v
+DELIVERY / PAYMENT</code></pre>
+          </div>
+
+          <h3 id="sec-10-3">10.3 Technical Requirements</h3>
+          <p>The registry should support: organization authentication, developer and team profiles, problem descriptions, technical specifications, versioned requirements, bounty and compensation metadata, team assignment, source repository integration, submission tracking, build and test verification, audit history, and dispute and acceptance workflows.</p>
+          <p>A Problem Set should be structured data, not merely a text listing. It should be possible to describe required languages, platforms, interfaces, performance constraints, security requirements, and delivery criteria.</p>
+        </div>
+      </section>
+
+      <!-- Section 11 -->
+      <section class="spec-section theme-emerald" id="sec-11">
+        <div class="spec-inner">
+          <span class="sec-num">Section 11</span>
+          <h2>11. Development Toolchain</h2>
+          <p>The ADAM development environment should expose a unified workflow. Proposed command-line interface:</p>
+          <div class="code-wrap">
+            <div class="code-head"><span>bash</span><button class="copy-btn" data-copy>Copy</button></div>
+            <pre><code>adam init project
+adam build
+adam run
+adam test
+adam check
+adam compile --target x86_64
+adam link library
+adam inspect
+adam profile
+adam budget
+adam deploy</code></pre>
+          </div>
+          <p>Commands are provisional. The toolchain should support project initialization, dependency resolution, compilation, linking, testing, profiling, resource inspection, cross-compilation, build reproducibility, and artifact packaging. Build configuration should be declarative and version-controlled.</p>
+        </div>
+      </section>
+
+      <!-- Section 12 -->
+      <section class="spec-section theme-white" id="sec-12">
+        <div class="spec-inner">
+          <span class="sec-num">Section 12</span>
+          <h2>12. Performance Requirements</h2>
+          <p>Performance is a design objective, not an unverified benchmark claim. ADAM should prioritize:</p>
+          <ul>
+            <li>Native machine-code execution, low runtime overhead, efficient memory layout, reduced allocation pressure, SIMD utilization, cache locality, branch prediction awareness, efficient system calls, lock-free communication where appropriate, and minimal unnecessary abstraction overhead.</li>
+          </ul>
+          <p>Performance evaluation should include: compilation time, startup latency, runtime throughput, memory footprint, CPU utilization, scheduling overhead, inter-thread communication latency, energy consumption, and hardware-specific benchmark results.</p>
+          <p>ADAM should be benchmarked against equivalent Zig, C, C++, and Rust implementations using identical workloads and hardware.</p>
+        </div>
+      </section>
+
+      <!-- Section 13 -->
+      <section class="spec-section theme-surface" id="sec-13">
+        <div class="spec-inner">
+          <span class="sec-num">Section 13</span>
+          <h2>13. Architectural Principles</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Principle</th><th>Engineering interpretation</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Maximum control</td><td>Explicit access to execution, memory, hardware, and resources</td></tr>
+                <tr><td>Maximum expression → minimum input</td><td>High expressive power with reduced implementation overhead</td></tr>
+                <tr><td>Shared lock-free interfaces</td><td>Low-contention communication across execution domains</td></tr>
+                <tr><td>Computers need a budget</td><td>Policy-based resource allocation</td></tr>
+                <tr><td>Cross-language integration</td><td>Existing systems software remains interoperable</td></tr>
+                <tr><td>Headless-first capability</td><td>Native execution without mandatory graphical infrastructure</td></tr>
+                <tr><td>Problem-first development</td><td>Technical work is connected to real business problems</td></tr>
+                <tr><td>Portability</td><td>Consistent language and interface behavior across supported targets</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 14 -->
+      <section class="spec-section theme-indigo" id="sec-14">
+        <div class="spec-inner">
+          <span class="sec-num">Section 14</span>
+          <h2>14. Initial Implementation Milestones</h2>
+          <div class="phase-grid">
+            <div class="phase-card">
+              <h4>Phase 1 — Language Foundation</h4>
+              <ul>
+                <li>Lexer and parser.</li>
+                <li>Initial grammar.</li>
+                <li>Static type system.</li>
+                <li>Semantic analysis.</li>
+                <li>Basic compiler pipeline.</li>
+                <li>Native executable generation.</li>
+              </ul>
+            </div>
+            <div class="phase-card">
+              <h4>Phase 2 — Systems Integration</h4>
+              <ul>
+                <li>C ABI interoperability.</li>
+                <li>Shared library support.</li>
+                <li>Memory model.</li>
+                <li>Atomic operations.</li>
+                <li>Lock-free ring buffer implementation.</li>
+                <li>Native threading.</li>
+              </ul>
+            </div>
+            <div class="phase-card">
+              <h4>Phase 3 — Ambient Processor</h4>
+              <ul>
+                <li>Resource policy schema.</li>
+                <li>Hierarchical policy resolution.</li>
+                <li>CPU resource enforcement.</li>
+                <li>Runtime telemetry.</li>
+                <li>Scheduling integration.</li>
+              </ul>
+            </div>
+            <div class="phase-card">
+              <h4>Phase 4 — Hardware Interfaces</h4>
+              <ul>
+                <li>SPI and I2C abstractions.</li>
+                <li>DMA interface.</li>
+                <li>GPU and NPU integration interfaces.</li>
+                <li>Platform-specific hardware adapters.</li>
+              </ul>
+            </div>
+            <div class="phase-card">
+              <h4>Phase 5 — Ecosystem</h4>
+              <ul>
+                <li>Package and dependency management.</li>
+                <li>Developer tooling.</li>
+                <li>Problem Set Registry.</li>
+                <li>Organization and team workflows.</li>
+                <li>Solution verification and delivery.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 15 -->
+      <section class="spec-section theme-light" id="sec-15">
+        <div class="spec-inner">
+          <span class="sec-num">Section 15</span>
+          <h2>15. Open Engineering Decisions</h2>
+          <p>The following require technical evaluation before they become binding specifications:</p>
+          <ol>
+            <li>Compiler backend: LLVM, custom backend, or hybrid.</li>
+            <li>Memory management: explicit allocation, ownership model, or hybrid.</li>
+            <li>Type system: inference rules, generics, compile-time evaluation.</li>
+            <li>Intermediate representation: custom ADAM IR or established IR.</li>
+            <li>Runtime: minimal core versus optional runtime modules.</li>
+            <li>Threading: native threads, task scheduler, or hybrid.</li>
+            <li>Lock-free guarantees: supported atomic widths and target-specific guarantees.</li>
+            <li>Ambient Processor: OS-native enforcement versus ADAM-managed scheduling.</li>
+            <li>GPU/NPU access: vendor APIs, common abstraction, or both.</li>
+            <li>Registry architecture: service boundaries, authentication, verification, and trust model.</li>
+            <li>Package format and dependency resolution.</li>
+            <li>Cross-platform ABI and binary compatibility policy.</li>
+          </ol>
+          <p>These decisions should be resolved through prototypes, benchmarks, and compatibility tests.</p>
+        </div>
+      </section>
+
+      <!-- Section 16 -->
+      <section class="spec-section theme-surface" id="sec-16">
+        <div class="spec-inner">
+          <span class="sec-num">Section 16</span>
+          <h2>16. ADAM's Technical Identity</h2>
+          <p>ADAM is a systems-oriented programming language and development ecosystem combining:</p>
+          <ul>
+            <li>Native compilation.</li>
+            <li>Cross-language interoperability.</li>
+            <li>Shared lock-free interfaces.</li>
+            <li>Hardware abstraction.</li>
+            <li>Policy-driven compute allocation.</li>
+            <li>Modular runtime infrastructure.</li>
+            <li>Secure execution.</li>
+            <li>Distributed problem discovery and collaboration.</li>
+          </ul>
+          <p>Its distinguishing architectural feature is the integration of software development, hardware access, compute-resource management, and problem-oriented collaboration into one ecosystem.</p>
+          <div class="callout">ADAM is designed to connect what developers can build, what computers can execute, what businesses need, and what resources are available to accomplish it.</div>
+        </div>
+      </section>
+
+      <!-- Complete API Documentation (v0.1.0) -->
+      <section class="spec-section theme-indigo" id="api-doc">
+        <div class="spec-inner">
+          <span class="sec-num">API Reference — Version 0.1.0</span>
+          <h2>ADAM Complete API Documentation</h2>
+          <div class="meta-grid" style="margin-bottom: 24px;">
+            <div class="meta-card">
+              <div class="meta-label">Version &amp; Language</div>
+              <div class="meta-value">0.1.0 &middot; <code>.adam</code></div>
+            </div>
+            <div class="meta-card">
+              <div class="meta-label">Foundation &amp; Backend</div>
+              <div class="meta-value">Zig &middot; LLVM (proposed initial)</div>
+            </div>
+            <div class="meta-card">
+              <div class="meta-label">Execution &amp; Architecture</div>
+              <div class="meta-value">Native &middot; Modular, resource-aware</div>
+            </div>
+          </div>
+
+          <h3 id="api-1">1. System Definition</h3>
+          <p><strong>1.1 Purpose:</strong> ADAM is a systems programming language and development ecosystem designed to provide direct control over computational resources, native application execution, cross-language interoperability, shared lock-free communication interfaces, hardware and accelerator integration, hierarchical compute budgeting, secure application execution, and a global Problem Set Registry for collaborative development. ADAM is designed to integrate with existing technologies rather than require their replacement.</p>
+          <p><strong>1.2 Core API Namespaces:</strong></p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Namespace</th><th>Responsibility</th></tr></thead>
+              <tbody>
+                <tr><td><code>adam.core</code></td><td>Fundamental types and language primitives</td></tr>
+                <tr><td><code>adam.memory</code></td><td>Memory allocation and ownership</td></tr>
+                <tr><td><code>adam.thread</code></td><td>Thread creation and execution</td></tr>
+                <tr><td><code>adam.atomic</code></td><td>Atomic operations and memory ordering</td></tr>
+                <tr><td><code>adam.channel</code></td><td>Shared communication interfaces</td></tr>
+                <tr><td><code>adam.compute</code></td><td>Compute budgeting and resource policies</td></tr>
+                <tr><td><code>adam.system</code></td><td>Operating-system integration</td></tr>
+                <tr><td><code>adam.hardware</code></td><td>Hardware interfaces</td></tr>
+                <tr><td><code>adam.gpu</code></td><td>GPU integration</td></tr>
+                <tr><td><code>adam.npu</code></td><td>Neural processing integration</td></tr>
+                <tr><td><code>adam.ffi</code></td><td>Foreign function interoperability</td></tr>
+                <tr><td><code>adam.security</code></td><td>Permissions and capabilities</td></tr>
+                <tr><td><code>adam.runtime</code></td><td>Runtime services</td></tr>
+                <tr><td><code>adam.registry</code></td><td>Problem Set Registry</td></tr>
+                <tr><td><code>adam.build</code></td><td>Compilation and build configuration</td></tr>
+                <tr><td><code>adam.diagnostics</code></td><td>Errors, warnings, and profiling</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>These namespaces establish the proposed public API organization. They do not require every namespace to be implemented in the initial compiler.</p>
+          <p><strong>1.3 General Language Conventions:</strong></p>
+          <div class="code-wrap">
+            <div class="code-head"><span>adam — General Conventions</span><button class="copy-btn" data-copy>Copy</button></div>
+            <pre><code>fn calculate(a: i32, b: i32) -> i32 {
+    return a + b;
+}
+
+fn function_name(parameter: Type) -> ReturnType {
+    // Implementation
+}
+
+extern fn c_helper(value: i32) -> i32;
+
+let value: i32 = 100;
+var counter: i32 = 0;</code></pre>
+          </div>
+          <p>The exact declaration and mutability rules are subject to the language specification.</p>
+
+          <h3 id="api-2">2. Language Specification API</h3>
+          <p><strong>2.1 Primitive Types:</strong></p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Type</th><th>Description</th></tr></thead>
+              <tbody>
+                <tr><td><code>bool</code></td><td>Boolean</td></tr>
+                <tr><td><code>i8</code> / <code>i16</code> / <code>i32</code> / <code>i64</code></td><td>Signed 8, 16, 32, and 64-bit integers</td></tr>
+                <tr><td><code>u8</code> / <code>u16</code> / <code>u32</code> / <code>u64</code></td><td>Unsigned 8, 16, 32, and 64-bit integers</td></tr>
+                <tr><td><code>f32</code> / <code>f64</code></td><td>32-bit and 64-bit floating point</td></tr>
+                <tr><td><code>void</code></td><td>No return value</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <h3 id="api-3">3. Compiler Architecture API</h3>
+          <div class="code-wrap">
+            <div class="code-head"><span>adam — Functions, Structures, Comptime, Generics, Errors</span><button class="copy-btn" data-copy>Copy</button></div>
+            <pre><code>// 2.2 Function API
+fn add(a: i32, b: i32) -> i32 {
+    return a + b;
+}
+fn calculate(input: f32) -> f32;
+extern fn system_operation(input: i32) -> i32;
+
+// 2.3 Structure API
+struct SensorData {
+    temperature: f32;
+    pressure: f32;
+    timestamp: u64;
+}
+let sensor: SensorData;
+
+// 2.4 Compile-time operations
+comptime {
+    const BUFFER_SIZE = 1024;
+}
+
+// 2.5 Generics
+fn identity&lt;T&gt;(value: T) -> T {
+    return value;
+}
+
+// 2.6 Error handling
+enum ErrorCode {
+    none,
+    invalid_argument,
+    out_of_memory,
+    permission_denied,
+    resource_unavailable,
+    operation_failed
+}
+// Future result type: Result&lt;T, E&gt;</code></pre>
+          </div>
+          <p>The language must define structure alignment, field layout, padding, ABI compatibility, error propagation, and ownership behavior.</p>
+
+          <h3>3. Compiler Architecture API</h3>
+          <div class="code-wrap">
+            <div class="code-head"><span>text — 3.1 Compiler Pipeline</span><button class="copy-btn" data-copy>Copy</button></div>
+            <pre><code>.adam SOURCE -> FILE READER -> LEXER -> PARSER -> ABSTRACT SYNTAX TREE
+  -> SEMANTIC ANALYSIS -> TYPE CHECKER -> INTERMEDIATE REPRESENTATION
+  -> OPTIMIZATION -> CODE GENERATION -> NATIVE EXECUTABLE</code></pre>
+          </div>
+          <div class="code-wrap">
+            <div class="code-head"><span>adam — 3.2–3.4 Compiler Operations, Config &amp; Targets</span><button class="copy-btn" data-copy>Copy</button></div>
+            <pre><code>namespace adam.compiler {
+    fn initialize(config: CompilerConfig) -> Compiler;
+    fn load(compiler: *Compiler, path: String) -> Result&lt;SourceFile, ErrorCode&gt;;
+    fn tokenize(source: SourceFile) -> Result&lt;TokenStream, ErrorCode&gt;;
+    fn parse(tokens: TokenStream) -> Result&lt;AST, ErrorCode&gt;;
+    fn analyze(ast: AST) -> Result&lt;SemanticModel, ErrorCode&gt;;
+    fn generate_ir(model: SemanticModel) -> Result&lt;IRModule, ErrorCode&gt;;
+    fn optimize(module: *IRModule, level: OptimizationLevel) -> Result&lt;void, ErrorCode&gt;;
+    fn compile(module: IRModule, target: Target) -> Result&lt;Artifact, ErrorCode&gt;;
+    fn shutdown(compiler: *Compiler) -> void;
+}
+
+struct CompilerConfig {
+    target: Target;
+    optimization: OptimizationLevel;
+    debug_symbols: bool;
+    bounds_checking: bool;
+    warnings_as_errors: bool;
+}
+
+enum OptimizationLevel { none, size, balanced, performance }
+enum Architecture { x86_64, arm64 }
+enum OperatingSystem { windows, linux, macos }</code></pre>
+          </div>
+          <div class="code-wrap">
+            <div class="code-head"><span>llvm — 3.5 Intermediate Representation Example</span><button class="copy-btn" data-copy>Copy</button></div>
+            <pre><code>define i32 @add(i32 %a, i32 %b) {
+entry:
+    %result = add i32 %a, %b
+    ret i32 %result
+}</code></pre>
+          </div>
+
+          <h3 id="api-4">4. Foreign Function Interface — FFI</h3>
+          <p>The initial interoperability boundary is the C ABI, providing a common interface to existing C libraries and compatible interfaces exposed by other languages.</p>
+          <h3 id="api-5">5. Shared Lock-Free Interface Architecture</h3>
+          <div class="code-wrap">
+            <div class="code-head"><span>adam — FFI Declarations &amp; Operations</span><button class="copy-btn" data-copy>Copy</button></div>
+            <pre><code>extern fn c_helper(value: i32) -> i32;
+
+fn main() -> i32 {
+    let result = c_helper(10);
+    return result;
+}
+
+extern struct CPoint {
+    x: f32;
+    y: f32;
+}
+
+namespace adam.ffi {
+    fn load_library(path: String) -> Result&lt;Library, ErrorCode&gt;;
+    fn resolve_symbol(library: Library, name: String) -> Result&lt;Symbol, ErrorCode&gt;;
+    fn close_library(library: Library) -> Result&lt;void, ErrorCode&gt;;
+}</code></pre>
+          </div>
+
+          <h3 id="api-6">6. Ambient Processor — Compute Budgeting System</h3>
+          <div class="code-wrap">
+            <div class="code-head"><span>adam — Atomic, Channel &amp; SPSC RingBuffer API</span><button class="copy-btn" data-copy>Copy</button></div>
+            <pre><code>namespace adam.atomic {
+    fn load&lt;T&gt;(value: Atomic&lt;T&gt;, order: MemoryOrder) -> T;
+    fn store&lt;T&gt;(value: *Atomic&lt;T&gt;, new_value: T, order: MemoryOrder) -> void;
+    fn exchange&lt;T&gt;(value: *Atomic&lt;T&gt;, new_value: T, order: MemoryOrder) -> T;
+    fn compare_exchange&lt;T&gt;(
+        value: *Atomic&lt;T&gt;, expected: T, desired: T,
+        success_order: MemoryOrder, failure_order: MemoryOrder
+    ) -> bool;
+}
+
+enum MemoryOrder { relaxed, acquire, release, acq_rel, seq_cst }
+
+namespace adam.channel {
+    fn create&lt;T&gt;(capacity: usize) -> Result&lt;Channel&lt;T&gt;, ErrorCode&gt;;
+    fn push&lt;T&gt;(channel: *Channel&lt;T&gt;, value: T) -> Result&lt;void, ErrorCode&gt;;
+    fn pop&lt;T&gt;(channel: *Channel&lt;T&gt;) -> Result&lt;T, ErrorCode&gt;;
+    fn is_empty&lt;T&gt;(channel: *Channel&lt;T&gt;) -> bool;
+    fn is_full&lt;T&gt;(channel: *Channel&lt;T&gt;) -> bool;
+    fn close&lt;T&gt;(channel: *Channel&lt;T&gt;) -> Result&lt;void, ErrorCode&gt;;
+    fn destroy&lt;T&gt;(channel: *Channel&lt;T&gt;) -> void;
+}
+
+struct RingBuffer&lt;T, const N: usize&gt; {
+    data: [N]T;
+    head: Atomic&lt;usize&gt;;
+    tail: Atomic&lt;usize&gt;;
+}</code></pre>
+          </div>
+          <p><strong>Concurrency Models:</strong> SPSC (1 producer / 1 consumer), SPMC (1 / multiple), MPSC (multiple / 1), MPMC (multiple / multiple). Advanced structures may require epoch-based reclamation, QSBR, hazard pointers, or arena-based lifetimes.</p>
+
+          <h3 id="api-7">7. Runtime and Execution Model</h3>
+          <div class="code-wrap">
+            <div class="code-head"><span>adam — Compute Policy &amp; Cascading Rules</span><button class="copy-btn" data-copy>Copy</button></div>
+            <pre><code>namespace adam.compute {
+    fn execute&lt;T&gt;(task: Task&lt;T&gt;, policy: ComputePolicy) -> Result&lt;TaskHandle&lt;T&gt;, ErrorCode&gt;;
+    fn set_policy(target: ResourceTarget, policy: ComputePolicy) -> Result&lt;void, ErrorCode&gt;;
+    fn get_policy(target: ResourceTarget) -> ComputePolicy;
+    fn inspect(target: ResourceTarget) -> ResourceMetrics;
+    fn cancel(handle: TaskHandle) -> Result&lt;void, ErrorCode&gt;;
+}
+
+struct ComputePolicy {
+    cpu_quota: ?f32;
+    cpu_priority: Priority;
+    memory_limit: ?u64;
+    power_profile: PowerProfile;
+    deadline_ms: ?u64;
+}
+
+struct ResourceMetrics {
+    cpu_usage: f32;
+    memory_usage: u64;
+    gpu_usage: ?f32;
+    power_usage: ?f32;
+    io_usage: ?u64;
+}
+
+compute.company { cpu_quota = 80; power_profile = efficient; }
+compute.application("analytics") { cpu_quota = 40; }
+compute.task("background_report") { cpu_quota = 10; }</code></pre>
+          </div>
+          <p>Initial enforcement delegates to native operating-system controls such as Linux cgroups, Windows Job Objects, and platform-specific scheduling and power-management APIs.</p>
+
+          <h3 id="api-8">8. Security Architecture</h3>
+          <div class="code-wrap">
+            <div class="code-head"><span>adam — Runtime, Thread &amp; Memory API</span><button class="copy-btn" data-copy>Copy</button></div>
+            <pre><code>namespace adam.runtime {
+    fn initialize(config: RuntimeConfig) -> Result&lt;Runtime, ErrorCode&gt;;
+    fn start(runtime: *Runtime) -> Result&lt;void, ErrorCode&gt;;
+    fn shutdown(runtime: *Runtime) -> void;
+    fn version() -> Version;
+    fn inspect() -> RuntimeMetrics;
+}
+
+struct RuntimeConfig {
+    memory_limit: ?u64;
+    thread_limit: ?u32;
+    enable_diagnostics: bool;
+    enable_compute_budgeting: bool;
+}
+
+namespace adam.thread {
+    fn spawn(function: ThreadFunction, config: ThreadConfig) -> Result&lt;ThreadHandle, ErrorCode&gt;;
+    fn join(handle: ThreadHandle) -> Result&lt;void, ErrorCode&gt;;
+    fn detach(handle: ThreadHandle) -> Result&lt;void, ErrorCode&gt;;
+    fn yield() -> void;
+    fn current_id() -> ThreadID;
+}
+
+struct ThreadConfig { priority: Priority; stack_size: usize; compute_policy: ComputePolicy; }
+enum Priority { idle, low, normal, high, realtime }
+
+namespace adam.memory {
+    fn allocate(size: usize, alignment: usize) -> Result&lt;*void, ErrorCode&gt;;
+    fn deallocate(pointer: *void, size: usize) -> void;
+    fn arena_create() -> Result&lt;Arena, ErrorCode&gt;;
+    fn arena_allocate(arena: *Arena, size: usize, alignment: usize) -> Result&lt;*void, ErrorCode&gt;;
+    fn arena_reset(arena: *Arena) -> void;
+    fn arena_destroy(arena: *Arena) -> void;
+}</code></pre>
+          </div>
+
+          <h3 id="api-9">9. Problem Set Registry API</h3>
+          <div class="code-wrap">
+            <div class="code-head"><span>adam — Security &amp; Capabilities API</span><button class="copy-btn" data-copy>Copy</button></div>
+            <pre><code>namespace adam.security {
+    fn request_capability(capability: Capability) -> Result&lt;Permission, ErrorCode&gt;;
+    fn check_permission(permission: Permission) -> bool;
+    fn revoke_permission(permission: Permission) -> Result&lt;void, ErrorCode&gt;;
+    fn inspect_permissions() -> PermissionSet;
+}
+
+enum Capability {
+    filesystem_read, filesystem_write, network_access, process_access,
+    hardware_access, device_control, shared_memory, system_configuration
+}
+
+unsafe {
+    // Explicit low-level operation.
+}</code></pre>
+          </div>
+
+          <h3 id="api-10">10. Development Toolchain API &amp; 11. Performance API</h3>
+          <div class="code-wrap">
+            <div class="code-head"><span>adam — Registry Namespaces</span><button class="copy-btn" data-copy>Copy</button></div>
+            <pre><code>namespace adam.registry.organization {
+    fn register(profile: OrganizationProfile) -> Result&lt;OrganizationID, ErrorCode&gt;;
+    fn update(id: OrganizationID, profile: OrganizationProfile) -> Result&lt;void, ErrorCode&gt;;
+    fn inspect(id: OrganizationID) -> Result&lt;Organization, ErrorCode&gt;;
+}
+namespace adam.registry.developer {
+    fn register(profile: DeveloperProfile) -> Result&lt;DeveloperID, ErrorCode&gt;;
+    fn update_profile(id: DeveloperID, profile: DeveloperProfile) -> Result&lt;void, ErrorCode&gt;;
+    fn inspect(id: DeveloperID) -> Result&lt;Developer, ErrorCode&gt;;
+}
+namespace adam.registry.problem {
+    fn publish(problem: ProblemSet) -> Result&lt;ProblemID, ErrorCode&gt;;
+    fn update(id: ProblemID, problem: ProblemSet) -> Result&lt;void, ErrorCode&gt;;
+    fn search(query: ProblemQuery) -> Result&lt;ProblemList, ErrorCode&gt;;
+    fn inspect(id: ProblemID) -> Result&lt;ProblemSet, ErrorCode&gt;;
+    fn close(id: ProblemID) -> Result&lt;void, ErrorCode&gt;;
+}
+namespace adam.registry.team {
+    fn create(name: String, members: []DeveloperID) -> Result&lt;TeamID, ErrorCode&gt;;
+    fn join(team: TeamID, developer: DeveloperID) -> Result&lt;void, ErrorCode&gt;;
+    fn leave(team: TeamID, developer: DeveloperID) -> Result&lt;void, ErrorCode&gt;;
+    fn attach_problem(team: TeamID, problem: ProblemID) -> Result&lt;void, ErrorCode&gt;;
+}
+namespace adam.registry.submission {
+    fn create(problem: ProblemID, submitter: ContributorID, artifact: Artifact) -> Result&lt;SubmissionID, ErrorCode&gt;;
+    fn inspect(id: SubmissionID) -> Result&lt;Submission, ErrorCode&gt;;
+    fn request_verification(id: SubmissionID) -> Result&lt;VerificationID, ErrorCode&gt;;
+}
+namespace adam.registry.bounty {
+    fn create(problem: ProblemID, bounty: Bounty) -> Result&lt;BountyID, ErrorCode&gt;;
+    fn inspect(id: BountyID) -> Result&lt;Bounty, ErrorCode&gt;;
+    fn approve_payment(id: BountyID, submission: SubmissionID) -> Result&lt;PaymentID, ErrorCode&gt;;
+}</code></pre>
+          </div>
+
+          <h3 id="api-12">12. Hardware and Accelerator Interfaces</h3>
+          <div class="code-wrap">
+            <div class="code-head"><span>adam — Build, Diagnostics, SIMD &amp; Profile</span><button class="copy-btn" data-copy>Copy</button></div>
+            <pre><code>namespace adam.build {
+    fn configure(config: BuildConfig) -> Result&lt;Build, ErrorCode&gt;;
+    fn add_source(build: *Build, path: String) -> Result&lt;void, ErrorCode&gt;;
+    fn add_library(build: *Build, library: String) -> Result&lt;void, ErrorCode&gt;;
+    fn set_target(build: *Build, target: Target) -> Result&lt;void, ErrorCode&gt;;
+    fn execute(build: *Build) -> Result&lt;Artifact, ErrorCode&gt;;
+}
+namespace adam.diagnostics {
+    fn report_error(error: CompilerError) -> void;
+    fn report_warning(warning: CompilerWarning) -> void;
+    fn profile_start(label: String) -> ProfileHandle;
+    fn profile_end(handle: ProfileHandle) -> ProfileResult;
+    fn inspect_metrics() -> DiagnosticsReport;
+}
+namespace adam.simd {
+    fn add&lt;T, const N: usize&gt;(a: Vector&lt;T, N&gt;, b: Vector&lt;T, N&gt;) -> Vector&lt;T, N&gt;;
+    fn multiply&lt;T, const N: usize&gt;(a: Vector&lt;T, N&gt;, b: Vector&lt;T, N&gt;) -> Vector&lt;T, N&gt;;
+}
+namespace adam.profile {
+    fn benchmark(function: FunctionPointer, iterations: u64) -> BenchmarkResult;
+    fn inspect_cpu() -> CPUInformation;
+    fn inspect_memory() -> MemoryInformation;
+}</code></pre>
+          </div>
+
+          <h3 id="api-13">13. Package/Module System &amp; 14. Observability</h3>
+          <div class="code-wrap">
+            <div class="code-head"><span>adam — Hardware, SPI, I2C, GPIO, GPU &amp; NPU</span><button class="copy-btn" data-copy>Copy</button></div>
+            <pre><code>namespace adam.hardware {
+    fn enumerate() -> Result&lt;DeviceList, ErrorCode&gt;;
+    fn inspect(device: DeviceID) -> Result&lt;DeviceInfo, ErrorCode&gt;;
+    fn open(device: DeviceID) -> Result&lt;DeviceHandle, ErrorCode&gt;;
+    fn close(handle: DeviceHandle) -> Result&lt;void, ErrorCode&gt;;
+}
+namespace adam.hardware.spi {
+    fn initialize(config: SPIConfig) -> Result&lt;SPIHandle, ErrorCode&gt;;
+    fn transfer(handle: SPIHandle, transmit: []u8, receive: []u8) -> Result&lt;usize, ErrorCode&gt;;
+    fn shutdown(handle: SPIHandle) -> void;
+}
+namespace adam.hardware.i2c {
+    fn initialize(config: I2CConfig) -> Result&lt;I2CHandle, ErrorCode&gt;;
+    fn read(handle: I2CHandle, address: u16, buffer: []u8) -> Result&lt;usize, ErrorCode&gt;;
+    fn write(handle: I2CHandle, address: u16, data: []u8) -> Result&lt;usize, ErrorCode&gt;;
+}
+namespace adam.hardware.gpio {
+    fn configure(pin: u32, direction: Direction) -> Result&lt;void, ErrorCode&gt;;
+    fn write(pin: u32, value: bool) -> Result&lt;void, ErrorCode&gt;;
+    fn read(pin: u32) -> Result&lt;bool, ErrorCode&gt;;
+}
+namespace adam.gpu {
+    fn enumerate() -> Result&lt;DeviceList, ErrorCode&gt;;
+    fn create_context(device: DeviceID) -> Result&lt;GPUContext, ErrorCode&gt;;
+    fn allocate_buffer(context: *GPUContext, size: usize) -> Result&lt;GPUBuffer, ErrorCode&gt;;
+    fn submit(context: *GPUContext, workload: GPUWorkload) -> Result&lt;GPUCommandHandle, ErrorCode&gt;;
+}
+namespace adam.npu {
+    fn enumerate() -> Result&lt;DeviceList, ErrorCode&gt;;
+    fn create_context(device: DeviceID) -> Result&lt;NPUContext, ErrorCode&gt;;
+    fn load_model(context: *NPUContext, model: Model) -> Result&lt;ModelHandle, ErrorCode&gt;;
+    fn execute(context: *NPUContext, model: ModelHandle, input: Tensor) -> Result&lt;Tensor, ErrorCode&gt;;
+}</code></pre>
+          </div>
+
+          <h3>13. Package/Module System &amp; 14. Observability</h3>
+          <div class="code-wrap">
+            <div class="code-head"><span>adam — Module, Package, System &amp; Telemetry</span><button class="copy-btn" data-copy>Copy</button></div>
+            <pre><code>namespace adam.module {
+    fn import(name: String) -> Result&lt;Module, ErrorCode&gt;;
+    fn inspect(module: Module) -> ModuleInformation;
+    fn export(symbol: String) -> Result&lt;void, ErrorCode&gt;;
+}
+namespace adam.package {
+    fn install(name: String, version: VersionConstraint) -> Result&lt;void, ErrorCode&gt;;
+    fn remove(name: String) -> Result&lt;void, ErrorCode&gt;;
+    fn update(name: String) -> Result&lt;void, ErrorCode&gt;;
+    fn inspect(name: String) -> Result&lt;PackageInformation, ErrorCode&gt;;
+}
+namespace adam.system {
+    fn information() -> SystemInformation;
+    fn cpu_information() -> CPUInformation;
+    fn memory_information() -> MemoryInformation;
+    fn operating_system() -> OperatingSystemInformation;
+}
+namespace adam.telemetry {
+    fn publish(channel: TelemetryChannel, data: TelemetryData) -> Result&lt;void, ErrorCode&gt;;
+    fn subscribe(channel: TelemetryChannel, callback: TelemetryCallback) -> Result&lt;Subscription, ErrorCode&gt;;
+    fn unsubscribe(subscription: Subscription) -> Result&lt;void, ErrorCode&gt;;
+}</code></pre>
+          </div>
+
+          <h3 id="api-15">15. Definition of Completion &amp; Final System Definition</h3>
+          <p>An API is not considered implemented merely because its function signature exists. Each implemented API must define input parameters, return values, error conditions, memory ownership, thread-safety guarantees, resource behavior, platform support, ABI compatibility where applicable, and testing requirements.</p>
+          <div class="callout">ADAM is designed to make computing resources programmable, measurable, and accountable.</div>
+        </div>
+      </section>
+
+      <footer>
+        ADAM Development Ecosystem — Technical Specification Draft v0.1 &amp; API Documentation v0.1.0
+      </footer>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite">Copied to clipboard.</div>
+
+  <script>
+    // Mobile sidebar toggle
+    const sidebar = document.getElementById('sidebar');
+    const openMenu = document.getElementById('openMenu');
+    openMenu.addEventListener('click', () => {
+      sidebar.classList.toggle('open');
+    });
+
+    // Close sidebar on TOC click (mobile)
+    const tocLinks = Array.from(document.querySelectorAll('#tocList a'));
+    tocLinks.forEach((link) => {
+      link.addEventListener('click', () => {
+        sidebar.classList.remove('open');
+      });
+    });
+
+    // Filter TOC links
+    const tocSearch = document.getElementById('tocSearch');
+    const tocGroups = Array.from(document.querySelectorAll('.toc-group'));
+    tocSearch.addEventListener('input', (e) => {
+      const q = e.target.value.toLowerCase().trim();
+      tocGroups.forEach((group) => {
+        const items = Array.from(group.querySelectorAll('.toc-sublist > li'));
+        let anyVisible = false;
+        items.forEach((li) => {
+          const text = li.textContent.toLowerCase();
+          const match = text.includes(q);
+          li.style.display = match ? 'block' : 'none';
+          const nestedItems = Array.from(li.querySelectorAll('.toc-nested li'));
+          nestedItems.forEach((subLi) => {
+            const subMatch = subLi.textContent.toLowerCase().includes(q) || !q;
+            subLi.style.display = (match && subMatch) ? 'block' : 'none';
+          });
+          if (match) anyVisible = true;
+        });
+        if (q) {
+          group.style.display = anyVisible ? 'block' : 'none';
+          group.open = anyVisible;
+        } else {
+          group.style.display = 'block';
+        }
+      });
+    });
+
+    // Copy buttons for code blocks (using execCommand for iFrame compatibility)
+    const toast = document.getElementById('toast');
+    let toastTimer;
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 2200);
+    }
+
+    document.querySelectorAll('[data-copy]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const code = btn.closest('.code-wrap').querySelector('code').innerText;
+        const ta = document.createElement('textarea');
+        ta.value = code;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('Snippet copied to clipboard.');
+        } catch (err) {
+          showToast('Copy unavailable.');
+        }
+        document.body.removeChild(ta);
+      });
+    });
+
+    // Scroll spy for active TOC item
+    const sections = Array.from(document.querySelectorAll('.spec-section'));
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          const id = entry.target.getAttribute('id');
+          tocLinks.forEach((a) => {
+            a.classList.toggle('active', a.getAttribute('href') === `#${id}`);
+          });
+        }
+      });
+    }, { rootMargin: '-25% 0px -65% 0px' });
+
+    sections.forEach((sec) => observer.observe(sec));
+  </script>
+</body>
+</html>
